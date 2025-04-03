@@ -1,0 +1,28 @@
+﻿using LinqToDB.Mapping;
+
+namespace EStore.Entities;
+
+[Table(Name = nameof(LinkEntity))]
+public class LinkEntity
+{
+    [PrimaryKey, Identity]
+    public int Id { get; set; }
+
+    [Column(Name = "Name")]
+    public string Name { get; set; }
+
+    [Column(Name = "Type", CanBeNull = true)]
+    public string Type { get; set; }
+
+    [Column(Name = "Url", CanBeNull = true)]
+    public string Url { get; set; }
+
+    [Column(Name = "FooterId", CanBeNull = true)]
+    public int FooterId { get; set; }
+
+    [Column(Name = "NavigationId", CanBeNull = true)]
+    public int NavigationId { get; set; }
+
+    [Column(Name = "DisplayOrder", CanBeNull = true)]
+    public int DisplayOrder { get; set; }
+}

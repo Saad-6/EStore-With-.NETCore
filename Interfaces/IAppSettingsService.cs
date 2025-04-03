@@ -2,5 +2,5 @@
 
 public interface IAppSettingsService
 {
-    public string BaseUrl { get; }
+    public string BaseUrl { get;  }
 }

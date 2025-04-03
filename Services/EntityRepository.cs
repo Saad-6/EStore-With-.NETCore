@@ -4,16 +4,19 @@ using EStore.Models;
 using LinqToDB;
 using LinqToDB.Data;
 
+
 namespace EStore.Services;
 
 public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 {
     private readonly AltDataContext _dbContext;
+    readonly ITable<T> _dbSet;
     private readonly ILogRepository _logger;
     public EntityRepository(AltDataContext dbContext, ILogRepository logger)
     {
         _dbContext = dbContext;
         _logger = logger;
+        _dbSet = _dbContext.GetTable<T>();
     }
     public async Task<Response> BulkSaveAsync(List<T> entities)
     {
@@ -46,7 +49,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 
     public async Task<List<T>> GetAllAsync()
     {
-        return await _dbContext.GetTable<T>().ToListAsync();
+        return await _dbSet.ToListAsync();
     }
     public async Task<List<T>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
     {
@@ -56,7 +59,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 
     public async Task<T> GetById(int id)
     {
-        return await _dbContext.GetTable<T>().FirstOrDefaultAsync(e => e.Id == id);
+        return await _dbSet.FirstOrDefaultAsync(e => e.Id == id);
     }
 
     public async Task<Response> SaveAsync(T entity)
@@ -93,5 +96,10 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 
         }
         return new Response { Success = true };
+    }
+
+    public async Task<T> FirstOrDefaultAsync()
+    {
+       return await _dbSet.FirstOrDefaultAsync();
     }
 }

@@ -1,9 +1,6 @@
-using EStore.Models.Order;
-using EStore.Models.User;
 using EStore.Services;
 using EStore.Startup;
 using FluentMigrator.Runner;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -46,6 +43,8 @@ using (var scope = app.Services.CreateScope())
     migrationService.RunMigrations();  
 }
 
+// Call Seed
+await Seed.SeedData(app.Services);
 
 // Configure the HTTP request pipeline.
 
@@ -93,51 +92,3 @@ app.MapControllers();
 
 app.Run();
 
-async Task SeedRolesAndAdminUser(IServiceProvider serviceProvider)
-{
-    var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
-
-    // Add roles if they do not exist
-    var roles = new[] { "Admin", "Customer" };
-
-    foreach (var role in roles)
-    {
-        if (!await roleManager.RoleExistsAsync(role))
-        {
-            await roleManager.CreateAsync(new IdentityRole(role));
-        }
-    }
-
-    // Seed an admin user if it doesn't already exist
-    var adminEmail = "admin@estore.com";
-    var adminPassword = "Admin@123"; // Set a secure password in production
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-
-    if (adminUser == null)
-    {
-        adminUser = new AppUser
-        {
-            UserName = adminEmail,
-            Email = adminEmail,
-            EmailConfirmed = true,  // Auto-confirm email for seeded user
-            Address = new Address
-            {
-                FirstName = "Admin",
-                LastName = "User",
-                City = "AdminCity",
-                StreetAddress = "AdminStreet",
-                ZipCode = "00000",
-                PhoneNumber = "1234567890"
-            }
-        };
-
-        var result = await userManager.CreateAsync(adminUser, adminPassword);
-
-        if (result.Succeeded)
-        {
-            // Assign the admin user to the "Admin" role
-            await userManager.AddToRoleAsync(adminUser, "Admin");
-        }
-    }
-}

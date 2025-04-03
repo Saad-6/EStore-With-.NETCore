@@ -15,3 +15,12 @@ public enum OrderType
     delivered,
     cancelled
 }
+public enum LinkType
+{
+    customer_service,
+    quick_access,
+    navigation,
+    footer,
+    universal,
+    admin
+}

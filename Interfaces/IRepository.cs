@@ -5,6 +5,7 @@ namespace EStore.Interfaces;
 public interface IRepository<T> where T : class
 {
     Task<Response> SaveAsync(T entity);
+    Task<T> FirstOrDefaultAsync();
     Task<int> SaveAndGetIdAsync(T entity);
     Task<Response> BulkSaveAsync(List<T> entities);
     Task<List<T>> GetAllAsync();
