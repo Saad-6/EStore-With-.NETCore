@@ -6,5 +6,5 @@ namespace EStore.Interfaces;
 public interface ILinkService
 {
     Task SeedLinksAsync();
-
+    Task<Response> ChangeLinkDisplayOrderAsync(int linkId, int displayOrder);
 }

@@ -1,5 +1,4 @@
-﻿using Azure;
-using EStore.Data;
+﻿using EStore.Data;
 using EStore.DTOs;
 using EStore.Entities;
 using EStore.Interfaces;
@@ -26,23 +25,6 @@ public class NavigationService : INavigationService
     public async Task<Response> ActivateNavigationLink(int linkId)
     {
         return await UpdateLinkStatus(linkId, active: true);
-    }
-
-    public async Task<Response> ChangeLinkDisplayOrder(int linkId, int displayOrder)
-    {
-        try
-        {
-
-        var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
-        link.DisplayOrder = displayOrder;
-        await _context.UpdateAsync(link);
-        }
-        catch(Exception ex)
-        {
-            await _logger.LogAsync(ex.Message);
-            response.Success = false;
-        }
-        return response;
     }
 
     public async Task<Response> DeActivateNavigationLink(int linkId)

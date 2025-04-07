@@ -21,7 +21,22 @@ public class LinkService : ILinkService
         _context = context;
         _logger = log;
     }
+    public async Task<Response> ChangeLinkDisplayOrderAsync(int linkId, int displayOrder)
+    {
+        try
+        {
 
+            var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
+            link.DisplayOrder = displayOrder;
+            await _context.UpdateAsync(link);
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            response.Success = false;
+        }
+        return response;
+    }
     public async Task SeedLinksAsync()
     {
         if (!await _context.Links.AnyAsync())

@@ -12,5 +12,4 @@ public interface INavigationService
     Task<Response> DeActivateNavigationLink(int linkId);
     Task<List<LinkDTO>> GetAllAvailableNavigationLinks();
     Task<Response> ActivateCategoriesAsLinks(bool active);
-    Task<Response> ChangeLinkDisplayOrder(int linkId, int displayOrder);
 }

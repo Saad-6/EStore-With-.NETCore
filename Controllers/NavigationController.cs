@@ -10,10 +10,11 @@ namespace EStore.Controllers;
 public class NavigationController : ControllerBase
 {
     private readonly INavigationService _navigationService;
-
-    public NavigationController(INavigationService navigationService)
+    private readonly ILinkService _linkService;
+    public NavigationController(INavigationService navigationService, ILinkService linkService)
     {
         _navigationService = navigationService;
+        _linkService = linkService;
     }
 
     // Get the current navigation configuration
@@ -101,7 +102,7 @@ public class NavigationController : ControllerBase
     {
         try
         {
-            var response = await _navigationService.ChangeLinkDisplayOrder(linkId, displayOrder);
+            var response = await _linkService.ChangeLinkDisplayOrderAsync(linkId, displayOrder);
             return Ok(response);
         }
         catch (Exception ex)

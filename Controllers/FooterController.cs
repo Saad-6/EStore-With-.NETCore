@@ -1,6 +1,7 @@
 ﻿using EStore.DTOs;
 using EStore.Interfaces;
 using EStore.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
@@ -12,9 +13,11 @@ namespace EStore.Controllers;
 public class FooterController : ControllerBase
 {
     private readonly IFooterService _footerService;
-    public FooterController(IFooterService footerService)
+    private readonly ILinkService _linkService;
+    public FooterController(IFooterService footerService, ILinkService linkService)
     {
         _footerService = footerService;
+        _linkService = linkService;
     }
 
     [HttpGet]
@@ -132,5 +135,20 @@ public class FooterController : ControllerBase
             return Ok();
         }
         return BadRequest(response.Error);
+    }
+    // Change link display order
+    [HttpPost("order")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ChangeLinkDisplayOrder(int linkId, int displayOrder)
+    {
+        try
+        {
+            var response = await _linkService.ChangeLinkDisplayOrderAsync(linkId, displayOrder);
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"An error occurred: {ex.Message}");
+        }
     }
 }
