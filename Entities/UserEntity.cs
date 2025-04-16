@@ -2,17 +2,30 @@
 
 using EStore.Code;
 using EStore.Models;
+using LinqToDB.Mapping;
 using System.Text.RegularExpressions;
 
 namespace EStore.Entities;
 
+[Table(Name = "UserEntity")]
 public class UserEntity
 {
+    [PrimaryKey, NotNull]
     public Guid Id { get; set; }
+
+    [Column(Name = "UserName"), NotNull]
     public string UserName { get; set; }
+
+    [Column(Name = "Email"), NotNull]
     public string Email { get; set; }
+
+    [Column(Name = "Password"), NotNull]
     public string Password { get; set; }
+
+    [Column(Name = "EmailConfirmed"), NotNull]
     public bool EmailConfirmed { get; set; }
+
+    [Column(Name = "RoleId"), NotNull]
     public int? RoleId { get; set; }
 
     public Response SignUp(string userName, string email, string password)

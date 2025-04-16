@@ -14,6 +14,7 @@ public class Seed
             var linkService = scope.ServiceProvider.GetRequiredService<ILinkService>();
             var stripService = scope.ServiceProvider.GetRequiredService<IStripService>();
             var navigationService = scope.ServiceProvider.GetRequiredService<INavigationService>();
+            var appSettingsService = scope.ServiceProvider.GetRequiredService<IAppSettingsService>();
 
             // Seed all supported links (home/products/blog/faq...)
             await linkService.SeedLinksAsync();
@@ -23,6 +24,9 @@ public class Seed
 
             // Seed Default Navigation And Assign The Navigation Links
             await navigationService.SeedNavigationAsync();
+
+            // Seed Default Delivery Settings
+            await appSettingsService.SeedDeliverySettingsAsync();
         }
     }
 

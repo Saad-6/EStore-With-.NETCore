@@ -50,6 +50,7 @@ public static class ServiceExtensions
         services.AddScoped<ILinkService,LinkService>();
         services.AddScoped<IFontService,FontService>();
         services.AddScoped<IStripService,StripService>();
+        services.AddScoped<IEmailService,EmailService>();
         services.AddScoped<IFooterService,FooterService>();
         services.AddScoped<ILogRepository,LogRepository>();
         services.AddScoped<IAuthRepository,AuthRepository>();

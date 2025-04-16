@@ -4,12 +4,8 @@ using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using EStore.Models.Products;
-using EStore.Models.User;
-using FluentMigrator;
 using LinqToDB;
 using LinqToDB.Data;
-using System.Text.Json;
-using static System.Net.Mime.MediaTypeNames;
 
 
 
@@ -847,7 +843,7 @@ public class ProductRepository : IProductRepository
             await _dbContext.InsertAsync(new ReviewEntity
             {
                 Comment = reviewDTO.Comment,
-                CreatedAt = DateTime.Now,
+                CreatedAt = DateTime.UtcNow,
                 UserId = reviewDTO.UserId,
                 ProductId = productId,
                 Stars = reviewDTO.Stars

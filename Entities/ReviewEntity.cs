@@ -22,5 +22,5 @@ public class ReviewEntity
     public string? Comment {  get; set; }
 
     [Column(Name = "CreatedAt"), NotNull]
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

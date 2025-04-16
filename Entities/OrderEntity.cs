@@ -24,7 +24,7 @@ public class OrderEntity
     public string PaymentMethod { get; set; }
 
     [Column(Name = "Created"), NotNull] 
-    public DateTime Created { get; set; } = DateTime.Now;
+    public DateTime Created { get; set; } = DateTime.UtcNow;
 
     [Column(Name = "Status"), NotNull] 
     public string Status { get; set; }
@@ -39,7 +39,6 @@ public class OrderEntity
         Id = GenerateRandomId();
         AddressId = address.Id;
         UserId = user.Id;
-        Created = DateTime.Now;
         Status = "pending";
         PaymentMethod = "cod";
     }

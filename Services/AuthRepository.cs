@@ -43,14 +43,14 @@ public class AuthRepository : IAuthRepository
     public async Task<Response> SignUp(string username, string email, string password, string confirmPassword)
     {
 
-        if(password != confirmPassword)
+        if (password != confirmPassword)
         {
             return new Response { Success = false, Error = "Passwords do not match" };
         }
 
-        var userExists = await _dataContext.Users.FirstOrDefaultAsync(m=>m.Email == email);
+        var userExists = await _dataContext.Users.FirstOrDefaultAsync(m => m.Email == email);
 
-        if(userExists!= null)
+        if (userExists != null)
         {
             return new Response { Success = false, Error = "User with that email already exists" };
         }
@@ -89,16 +89,16 @@ public class AuthRepository : IAuthRepository
                   new RoleEntity { Role = "Admin" }
               };
 
-                await _dataContext.BulkCopyAsync(rolesToInsert);
-            
+            await _dataContext.BulkCopyAsync(rolesToInsert);
+
         }
 
     }
 
     public string GetRole(string email)
     {
-        var user = _dataContext.Users.FirstOrDefault(m=>m.Email == email);
-        if(user  == null)
+        var user = _dataContext.Users.FirstOrDefault(m => m.Email == email);
+        if (user == null)
         {
             return "";
         }
@@ -131,7 +131,7 @@ public class AuthRepository : IAuthRepository
 
             var token = new JwtSecurityToken(
                 claims: userClaims,
-                expires: DateTime.Now.AddHours(3),
+                expires: DateTime.UtcNow.AddHours(3),
                 signingCredentials: creds);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
@@ -141,5 +141,35 @@ public class AuthRepository : IAuthRepository
             return "";
         }
 
+    }
+
+    public async Task<Response> ResetPassword(string email, string password)
+    {
+        try
+        {
+
+            var user = _dataContext.Users.FirstOrDefault(u => u.Email == email);
+            if (user == null)
+            {
+                return new Response { Success = false, Error = "No Account Registered With That Email" };
+            }
+            if (string.IsNullOrEmpty(password) || password.Length < 8)
+            {
+                return new Response { Success = false, Error = "Password should be at least 8 characters long.\nPassword should contain a number" };
+            }
+            user.HashPassword(password);
+            await _dataContext.UpdateAsync(user);
+            return new Response();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            return new Response { Error = ex.Message, Success = false };
+        }
+    }
+
+    public async Task<bool> UserExists(string email)
+    {
+        return await _dataContext.Users.AnyAsync(u => u.Email == email);
     }
 }

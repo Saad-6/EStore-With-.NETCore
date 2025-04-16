@@ -10,7 +10,7 @@ public class UserOrder
     public decimal Total { get; set; }
     public AppUser? User { get; set; }
     public Address Address { get; set; }
-    public DateTime Created { get; set; } = DateTime.Now;
+    public DateTime Created { get; set; } = DateTime.UtcNow;
     public Status Status { get; set; } = Status.Pending;
 
     public UserOrder()
@@ -26,7 +26,6 @@ public class UserOrder
         CartItems = cartItems;
         Address = address;
         User = user;
-        Created = DateTime.Now;
         Status = Status.Pending;
     }
     public static string GenerateRandomId(int length = 10)

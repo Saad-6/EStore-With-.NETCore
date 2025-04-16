@@ -15,21 +15,27 @@ public class BaseLayoutController : ControllerBase
     private readonly IFontService _fontService;
     private readonly IConfiguration _configuration;
     private readonly IStripService _stripService;
-    public BaseLayoutController(IConfiguration configuration, IFontService fontService, IStripService stripService)
+    private readonly IRepository<StoreSettingsEntity> _siteSettings;
+    public BaseLayoutController(IConfiguration configuration, IFontService fontService, IStripService stripService, IRepository<StoreSettingsEntity> siteSettings)
     {
         _configuration = configuration;
         _fontService = fontService;
         _stripService = stripService;
+        _siteSettings = siteSettings;
     }
 
     [HttpGet("GoogleFonts")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetGoogleFonts()
     {
-        var apiKey = _configuration["GoogleFonts:ApiKey"];
+        var settings = (await _siteSettings.GetAllAsync()).FirstOrDefault();
+
+        //var apiKey = _configuration["GoogleFonts:ApiKey"];
+
+        var apiKey = settings?.GoogleFontsAPIKey ?? "";
         if (string.IsNullOrEmpty(apiKey))
         {
-            return BadRequest("Google Fonts API key is not configured");
+            return BadRequest("Google Fonts API key is not configured, Please Configure it in Site Settings");
         }
 
         try

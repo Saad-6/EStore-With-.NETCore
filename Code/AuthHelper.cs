@@ -100,7 +100,7 @@ public class AuthHelper : IAuthRepository
 
             var token = new JwtSecurityToken(
                 claims: userClaims,
-                expires: DateTime.Now.AddHours(3),
+                expires: DateTime.UtcNow.AddHours(3),
                 signingCredentials: creds);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
@@ -112,4 +112,13 @@ public class AuthHelper : IAuthRepository
  
     }
 
+    public Task<Response> ResetPassword(string email, string password)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> UserExists(string email)
+    {
+        throw new NotImplementedException();
+    }
 }

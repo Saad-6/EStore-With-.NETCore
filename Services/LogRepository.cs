@@ -26,7 +26,7 @@ public class LogRepository : ILogRepository
     {
        var log = new LogEntity
        {
-           DateTime = DateTime.Now,
+           DateTime = DateTime.UtcNow,
            Message = message
        };
         await _context.InsertAsync(log);

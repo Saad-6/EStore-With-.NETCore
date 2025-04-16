@@ -14,11 +14,13 @@ namespace EStore.Services;
 public class OrderRepository : IOrderRepository
 {
     private readonly AltDataContext _dataContext;
+    private readonly IEmailService _emailService;
     private readonly ILogRepository _logger;
-    public OrderRepository(AltDataContext dataContext, ILogRepository logger)
+    public OrderRepository(AltDataContext dataContext, ILogRepository logger, IEmailService emailService)
     {
         _dataContext = dataContext;
         _logger = logger;
+        _emailService = emailService;
     }
     public async Task<Response> CreateOrderAsync(OrderCreateDto orderDto)
     {
@@ -56,7 +58,7 @@ public class OrderRepository : IOrderRepository
             };
 
             // Depending on your implementation, InsertAsync might return the generated id.
-            await _dataContext.InsertAsync(orderEntity);
+             await _dataContext.InsertAsync(orderEntity);
 
             var selectedVariants = new List<SelectedVariantEntity>();
 
@@ -120,6 +122,13 @@ public class OrderRepository : IOrderRepository
 
             response.Success = true;
             response.Data = orderEntity;
+            var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id.ToString() == orderDto.UserId);
+            if(user != null)
+            {
+                var order = (await GetOrderByParamsAsync(orderEntity.Id)).FirstOrDefault();
+                await _emailService.SendOrderConfirmationAsync(user.Email,order);
+
+            }
         }
         catch (Exception ex)
         {
