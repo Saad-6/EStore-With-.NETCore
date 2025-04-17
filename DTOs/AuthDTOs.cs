@@ -22,6 +22,7 @@ public class ResetPasswordDTO
 public class RequestOTPDTO
 {
     public string Email { get; set; }
+    public bool IsPasswordRecovery { get; set; } 
 }
 public class VerifyOTPDTO
 {

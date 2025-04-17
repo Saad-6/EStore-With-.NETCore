@@ -21,10 +21,14 @@ public class AuthController : ControllerBase
     [HttpPost("RequestOTP")]
     public async Task<IActionResult> RequestOTP([FromBody] RequestOTPDTO request)
     {
-        var userExists = await _authRepository.UserExists(request.Email);
-        if (!userExists)
+        if (request.IsPasswordRecovery)
         {
+        var userExists = await _authRepository.UserExists(request.Email);
+            if (!userExists)
+            {
             return BadRequest("Email Not Linked To A User");
+
+            }
         }
         var response = await _emailService.SendOTPAsync(request.Email);
         if (response.Success)
