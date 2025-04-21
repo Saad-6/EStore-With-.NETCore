@@ -5,6 +5,8 @@ using EStore.Exceptions;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
+using LinqToDB.Data;
+using System.IO;
 
 namespace EStore.Services
 {
@@ -13,19 +15,23 @@ namespace EStore.Services
         // Property to hold the base URL fetched during initialization
         public string BaseUrl { get; private set; }
 
-        private readonly AltDataContext _dataContext;
         private readonly ILogRepository _logger;
+        private readonly AltDataContext _dataContext;
+        private readonly FileHandler _fileHandler;
         private int _deliverySettingsId;
+        private const string DIRECTORY = "StaticFiles";
+        private const string SUB_DIRECTORY = "images/site";
         // Response object used to send back the success/error response
         private Response response;
 
         // Constructor initializes necessary services and fetches base URL
-        public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings, AltDataContext dataContext, ILogRepository logger, IStaticIdsService staticIds)
+        public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings, AltDataContext dataContext, ILogRepository logger, IStaticIdsService staticIds, FileHandler fileHandler)
         {
             var baseUrl = siteSettings.GetAllAsync().Result;  // Fetch once during initialization
             BaseUrl = baseUrl.FirstOrDefault()?.URL ?? throw new Exception("Base URL not configured");
             _logger = logger;
             _dataContext = dataContext;
+            _fileHandler = fileHandler;
             _deliverySettingsId = staticIds.DeliverySettingsId;
             response = new Response();
         }
@@ -102,92 +108,66 @@ namespace EStore.Services
         // Updates delivery settings, including states, cities, and regions
         public async Task<Response> UpdateDeliverySettingsAsync(DeliveryDTO dto)
         {
-            if (dto == null || !dto.States.Any())
+            if (dto == null)
             {
-                return new Response { Success = false, Error = "Invalid delivery settings." };
+                return new Response { Success = false, Error = "Delivery settings cannot be null." };
             }
 
             using (var transaction = _dataContext.BeginTransaction())
             {
                 try
                 {
-                    // Load all states, cities, and regions from the database
-                    var states = await _dataContext.States
-                                                   .LoadWith(m => m.Cities)
-                                                   .ThenLoad(n => n.Regions)
-                                                   .Where(m=>m.DeliveryEntityId == _deliverySettingsId)
-                                                   .ToListAsync();
+                    // Get existing states from DB (including cities and regions)
+                    var existingStates = await _dataContext.States
+                        .LoadWith(s => s.Cities)
+                        .ThenLoad(c => c.Regions)
+                        .Where(s => s.DeliveryEntityId == _deliverySettingsId)
+                        .ToListAsync();
 
-                    foreach (var state in states)
+                   // Separate Ids
+                   var existingStateIds = existingStates.Select(state => state.Id).ToList();
+                   var existingCitiesId = existingStates.SelectMany(state => state.Cities).Select(city => city.Id).ToList();
+                   var existingRegionsId = existingStates.SelectMany(state => state.Cities).SelectMany(city => city.Regions).Select(region => region.Id).ToList();
+
+                   // Delete  all on the basis of those Ids
+                   await _dataContext.Regions.Where(entity => existingRegionsId.Contains(entity.Id)).DeleteAsync();
+                   await _dataContext.Cities.Where(entity => existingCitiesId.Contains(entity.Id)).DeleteAsync();
+                   await _dataContext.States.Where(entity => existingStateIds.Contains(entity.Id)).DeleteAsync();
+
+                    // Insert 
+                    foreach (var state in dto.States)
                     {
-                        var newState = dto.States.FirstOrDefault(s => s.Id == state.Id);
-                        if (newState != null)
+                        state.DeliveryEntityId = _deliverySettingsId;
+                        var stateId = await _dataContext.InsertWithInt32IdentityAsync(state);
+
+                        foreach(var city in state.Cities)
                         {
-                            // Update state information
-                            state.Name = newState.Name;
-                            state.DeliveryFeeAdjustment = newState.DeliveryFeeAdjustment;
-                            await _dataContext.UpdateAsync(state);
+                            city.StateId = stateId;
+                            var cityId = await _dataContext.InsertWithInt32IdentityAsync(city);
+                            var regions = city.Regions;
 
-                            // Update cities and regions
-                            foreach (var city in state.Cities)
+                            if(regions?.Count > 0)
                             {
-                                var newCity = newState.Cities.FirstOrDefault(c => c.Id == city.Id);
-                                if (newCity != null)
-                                {
-                                    city.Name = newCity.Name;
-                                    city.DeliveryFeeAdjustment = newCity.DeliveryFeeAdjustment;
-                                    await _dataContext.UpdateAsync(city);
-                                }
-                                else
-                                {
-                                    // Delete city if no longer in the DTO
-                                    await _dataContext.DeleteAsync(city);
-                                }
+                                regions.ForEach(region => region.CityId = cityId);
+                                await _dataContext.BulkCopyAsync(regions);
 
-                                // Update or delete regions
-                                foreach (var region in city.Regions)
-                                {
-                                    var newRegion = newCity.Regions.FirstOrDefault(r => r.Id == region.Id);
-                                    if (newRegion != null)
-                                    {
-                                        region.Name = newRegion.Name;
-                                        await _dataContext.UpdateAsync(region);
-                                    }
-                                    else
-                                    {
-                                        await _dataContext.DeleteAsync(region);
-                                    }
-                                }
                             }
 
-                            // Add new cities and regions if they don't exist
-                            foreach (var newCity in newState.Cities.Where(c => !state.Cities.Any(e => e.Id == c.Id)))
-                            {
-                                var cityEntity = new CityEntity { Name = newCity.Name, StateId = state.Id };
-                                await _dataContext.InsertAsync(cityEntity);
-
-                                foreach (var region in newCity.Regions)
-                                {
-                                    var regionEntity = new RegionEntity { Name = region.Name, CityId = cityEntity.Id };
-                                    await _dataContext.InsertAsync(regionEntity);
-                                }
-                            }
                         }
                     }
 
-                    // Commit transaction after successful update
                     await transaction.CommitAsync();
                     return new Response { Success = true, Error = "Delivery settings updated successfully." };
                 }
                 catch (Exception ex)
                 {
-                    // Rollback transaction if any error occurs
                     await transaction.RollbackAsync();
                     await _logger.LogAsync(ex.Message);
                     return new Response { Success = false, Error = ex.Message };
                 }
             }
         }
+
 
         // Fetches current delivery settings
         public async Task<DeliveryDTO> GetDeliverySettingsAsync()
@@ -271,6 +251,85 @@ namespace EStore.Services
             {
                 await _dataContext.InsertAsync(new DeliveryEntity { });
             }
+        }
+
+        public async Task<StoreSettingsEntity> AddOrUpdateGeneralSettingsAsync(StoreSettingsDTO dto)
+        {
+            try
+            {
+            var currentSettings = await BuildSettings();
+            var isNew = currentSettings == null;
+
+            if (isNew)
+            {
+                currentSettings = new StoreSettingsEntity();
+            }
+            string? logoUrl = null;
+            string? faviconUrl = null;
+
+            if (dto.Logo != null)
+            {
+                _fileHandler.DeleteFile(currentSettings.LogoURL); // Delete Existing Image if any
+                var result = await _fileHandler.SaveFileAsync(dto.Logo, DIRECTORY, SUB_DIRECTORY);
+                logoUrl = result.Data as string;
+            }
+
+            if (dto.Favicon != null)
+            {
+                _fileHandler.DeleteFile(currentSettings.FaviconURL); // Delete Existing Image if any
+                var result = await _fileHandler.SaveFileAsync(dto.Favicon, DIRECTORY, SUB_DIRECTORY);
+                faviconUrl = result.Data as string;
+            }
+
+            currentSettings.URL = dto.URL;
+            currentSettings.SiteName = dto.SiteName;
+            currentSettings.MaintenanceMode = dto.MaintenanceMode;
+            currentSettings.LogoURL = logoUrl;
+            currentSettings.FaviconURL = faviconUrl;
+            currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;
+
+            currentSettings.LogoURL = currentSettings.URL + '/' + currentSettings.LogoURL;
+            currentSettings.FaviconURL = currentSettings.URL + '/' + currentSettings.FaviconURL;
+
+            if (isNew)
+            {
+                await _dataContext.InsertAsync(currentSettings);
+            }
+            else
+            {
+                await _dataContext.UpdateAsync(currentSettings);
+            }
+            return currentSettings;
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogAsync(ex.Message);
+                return new StoreSettingsEntity();
+            }
+
+
+
+        }
+        private async Task<StoreSettingsEntity?> BuildSettings()
+        {
+            var storeSettings =  _dataContext.GetTable<StoreSettingsEntity>();
+            var all = storeSettings.ToList();
+
+            if (all.Count != 1)
+            {
+                return null;
+            }
+            var settings = all.First();
+
+            //settings.LogoURL = settings.URL + '/' + settings.LogoURL;
+            //settings.FaviconURL = settings.URL + '/' + settings.FaviconURL;
+
+            return settings;
+        }
+
+        public async Task<StoreSettingsEntity> GetGeneralSettingsAsync()
+        {
+            return await BuildSettings();
         }
     }
 }

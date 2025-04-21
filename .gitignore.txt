@@ -1,2 +1,4 @@
 StaticFiles/
 obj/
+bin/
+Migrations/

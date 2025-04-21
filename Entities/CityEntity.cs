@@ -13,10 +13,10 @@ public class CityEntity : BaseEntity
     [Column(Name = "Name", CanBeNull = false)]
     public string Name { get; set; }
 
-    [Column(Name = "StateId", CanBeNull = false)]
-
     [Column(Name = "DeliveryFeeAdjustment", CanBeNull = true)]
     public double? DeliveryFeeAdjustment { get; set; }
+
+    [Column(Name = "StateId", CanBeNull = false)]
     public int StateId { get; set; }
 
     [Association(ThisKey = "Id", OtherKey = "CityId")]

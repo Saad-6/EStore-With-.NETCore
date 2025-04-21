@@ -1,6 +1,6 @@
 ﻿namespace EStore.Models;
 
-public class SiteSettingsDTO
+public class StoreSettingsDTO
 {
     public int Id { get; set; }
     public string URL { get; set; }

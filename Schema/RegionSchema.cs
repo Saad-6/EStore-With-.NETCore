@@ -3,6 +3,7 @@ using FluentMigrator;
 
 namespace EStore.Schema;
 
+[Migration(2763067239)]
 public class RegionSchema : Migration
 {
     public override void Down()

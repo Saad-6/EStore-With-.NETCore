@@ -13,48 +13,31 @@ namespace EStore.Controllers;
 [ApiController]
 public class StoreSettingsController : ControllerBase
 {
-    private readonly IRepository<StoreSettingsEntity> _siteSettingsRepository;
     private readonly IEmailService _emailService;
     private readonly IAppSettingsService _appSettingsService;
-    private readonly FileHandler _fileHandler;
     private Response response = new Response();
-    private const string DIRECTORY = "StaticFiles";
-    private const string SUB_DIRECTORY = "images/site";
     private const string CURRENCIES_PATH = "StaticFiles/data/currencies.json";
-    public StoreSettingsController(IRepository<StoreSettingsEntity> siteSettingsRepository, FileHandler fileHandler, IAppSettingsService appSettingsService, IEmailService emailService)
+    public StoreSettingsController(
+        IAppSettingsService appSettingsService,
+        IEmailService emailService)
     {
-        _siteSettingsRepository = siteSettingsRepository;
-        _fileHandler = fileHandler;
+
         _appSettingsService = appSettingsService;
         _emailService = emailService;
     }
 
-    // Helper Function
-    private async Task<StoreSettingsEntity?> GetSettings()
-    {
-        var all = await _siteSettingsRepository.GetAllAsync();
-        if (all.Count != 1)
-        {
-            return null; 
-        }
-        var settings = all.First();
-
-        return settings;
-    }
-
-    // Endpoint
+    // Get General Store Settings
     [HttpGet]
-    public async Task<IActionResult> GetSiteSettings()
+    public async Task<IActionResult> GetStoreSettings()
     {
-        var settings = await GetSettings();
+        var settings = await _appSettingsService.GetGeneralSettingsAsync();
 
-        if (settings == null) return NotFound();
-
-        settings.LogoURL = settings.URL + '/' + settings.LogoURL;
-        settings.FaviconURL = settings.URL + '/' + settings.FaviconURL;
+        if(settings == null) return NotFound();
 
         return Ok(settings);
     }
+
+    // Get Email Settings
     [Authorize(Roles = "Admin")]
     [HttpGet("Email")]
     public async Task<IActionResult> GetEmailSettings()
@@ -65,6 +48,8 @@ public class StoreSettingsController : ControllerBase
 
         return Ok(emailSettings);
     }
+
+    // Create/Update Email Settings
     [Authorize(Roles = "Admin")]
     [HttpPost("Email/settinngs")]
     public async Task<IActionResult> CreateOrUpdateEmailSettings([FromBody] EmailConfiguration emailConfiguration, string operation)
@@ -90,64 +75,24 @@ public class StoreSettingsController : ControllerBase
 
         return BadRequest(response.Error);
     }
-    // General Settings GET/UPDATE ( URL(Domain), Logo, Favicon, Google Fonts API, SIte Name etc..
+    
+    // Create/Update General Store Settings GET/UPDATE ( URL(Domain), Logo, Favicon, Google Fonts API, SIte Name etc..
 
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<IActionResult> CreateOrUpdateSiteSettings([FromForm] SiteSettingsDTO dto)
+    public async Task<IActionResult> CreateOrUpdateStoreSettings([FromForm] StoreSettingsDTO dto)
     {
         if (string.IsNullOrEmpty(dto.URL))
         {
             return BadRequest(new { message = "Invalid URL" });
         }
-        // Since there is no specific repository for dealing  with SiteSettings, We have to be explicit in the controller
-        var currentSettings = await GetSettings();
-        var isNew = currentSettings == null;
 
-        if(isNew)
-        {
-            currentSettings = new StoreSettingsEntity();
-        }
-        string? logoUrl = null;
-        string? faviconUrl = null;
-
-        if (dto.Logo != null)
-        {
-             _fileHandler.DeleteFile(currentSettings.LogoURL); // Delete Existing Image if any
-            var result = await _fileHandler.SaveFileAsync(dto.Logo, DIRECTORY, SUB_DIRECTORY);
-            logoUrl = result.Data as string;
-        }
-
-        if (dto.Favicon != null)
-        {
-            _fileHandler.DeleteFile(currentSettings.FaviconURL); // Delete Existing Image if any
-            var result = await _fileHandler.SaveFileAsync(dto.Favicon, DIRECTORY, SUB_DIRECTORY);
-            faviconUrl = result.Data as string;
-        }
-
-        currentSettings.URL = dto.URL;
-        currentSettings.SiteName = dto.SiteName;
-        currentSettings.MaintenanceMode = dto.MaintenanceMode;
-        currentSettings.LogoURL = logoUrl;
-        currentSettings.FaviconURL = faviconUrl;
-        currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;
-
-        if (isNew)
-        {
-            await _siteSettingsRepository.SaveAsync(currentSettings);
-        }
-        else
-        {
-            await _siteSettingsRepository.UpdateAsync(currentSettings);
-        }
-
-        currentSettings.LogoURL = currentSettings.URL + '/' + currentSettings.LogoURL;
-        currentSettings.FaviconURL = currentSettings.URL + '/' + currentSettings.FaviconURL;
+         var currentSettings = await _appSettingsService.AddOrUpdateGeneralSettingsAsync(dto);
 
         return Ok(currentSettings);
     }
 
-    // Delivery Settings GET/Update
+    // Get Delivery Settings GET/Update
 
     [HttpGet("Delivery")]
     [Authorize(Roles = "Admin")]
@@ -158,9 +103,11 @@ public class StoreSettingsController : ControllerBase
         return Ok(deliverySettings);
     }
 
-    [HttpGet("Delivery/update")]
+    // Create/Update Delivery Settings
+
+    [HttpPost("Delivery/update")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateDeliverySettings(DeliveryDTO dto)
+    public async Task<IActionResult> CreateOrUpdateDeliverySettings([FromBody] DeliveryDTO dto)
     {
         var response = await _appSettingsService.UpdateDeliverySettingsAsync(dto);
         if (response.Success)
@@ -172,7 +119,7 @@ public class StoreSettingsController : ControllerBase
     }
 
 
-    // Currency GET/UPDATE
+    // Get Available Currencies from a static file
 
     [HttpGet("Currency/available")]
     [Authorize(Roles = "Admin")]
@@ -183,6 +130,8 @@ public class StoreSettingsController : ControllerBase
         return Ok(currencies);
     }
 
+    // Get currently activated currency
+   
     [HttpGet("Currency/active")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetActiveCurrency()
@@ -192,6 +141,7 @@ public class StoreSettingsController : ControllerBase
         return Ok(currency);
     }
 
+    // Activate/Update currency
     [HttpPost("Currency")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> AddOrUpdateCurrency(CurrencyDTO currencyDTO)
