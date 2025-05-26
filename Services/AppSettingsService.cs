@@ -15,6 +15,7 @@ namespace EStore.Services
         // Property to hold the base URL fetched during initialization
         public string BaseUrl { get; private set; }
 
+        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ILogRepository _logger;
         private readonly AltDataContext _dataContext;
         private readonly FileHandler _fileHandler;
@@ -25,15 +26,39 @@ namespace EStore.Services
         private Response response;
 
         // Constructor initializes necessary services and fetches base URL
-        public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings, AltDataContext dataContext, ILogRepository logger, IStaticIdsService staticIds, FileHandler fileHandler)
+        public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings,
+         AltDataContext dataContext,
+         ILogRepository logger,
+         IStaticIdsService staticIds,
+         FileHandler fileHandler,
+         IHttpContextAccessor httpContextAccessor)
         {
-            var baseUrl = siteSettings.GetAllAsync().Result;  // Fetch once during initialization
-            BaseUrl = baseUrl.FirstOrDefault()?.URL ?? throw new Exception("Base URL not configured");
+            _httpContextAccessor = httpContextAccessor;
+            // var baseUrl = siteSettings.GetAllAsync().Result;  // Fetch once during initialization
+            // BaseUrl = baseUrl.FirstOrDefault()?.URL ?? throw new Exception("Base URL not configured");
             _logger = logger;
             _dataContext = dataContext;
             _fileHandler = fileHandler;
             _deliverySettingsId = staticIds.DeliverySettingsId;
             response = new Response();
+
+            var baseUrl = siteSettings.GetAllAsync().Result;
+        BaseUrl = baseUrl.FirstOrDefault()?.URL;
+
+        if (string.IsNullOrEmpty(BaseUrl))
+        {
+            var request = _httpContextAccessor.HttpContext?.Request;
+            if (request != null)
+            {
+                BaseUrl = $"{request.Scheme}://{request.Host}";
+            }
+            else
+            {
+                BaseUrl = "http://localhost";  // fallback if no HTTP context (e.g. background service)
+            }
+        }
+
+
         }
 
         // Adds or updates the active currency settings in the database

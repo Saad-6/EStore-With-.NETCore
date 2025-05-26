@@ -5,12 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
-
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 // Default Services
 
 builder.Services.AddControllers();
 
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddHttpContextAccessor();
 
 // Our App Specific Services are defined through this wrapper method
 
@@ -29,7 +31,7 @@ builder.Services.AddLogging(builder =>
 builder.Services.AddFluentMigratorCore()
     .ConfigureRunner(runner => runner
         .AddSqlServer()  // Database Provider
-        .WithGlobalConnectionString(builder.Configuration.GetConnectionString("DefaultConnection"))
+        .WithGlobalConnectionString(connectionString)
         .ScanIn(AppDomain.CurrentDomain.GetAssemblies()).For.Migrations())  // Scan for migrations in the current assembly
     .AddLogging(lb => lb.AddFluentMigratorConsole());
 
@@ -40,6 +42,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var migrationService = scope.ServiceProvider.GetRequiredService<MigrationExtension>();
+    migrationService.EnsureDatabaseExists(connectionString);
     migrationService.RunMigrations();  
 }
 

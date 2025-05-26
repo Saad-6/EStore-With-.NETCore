@@ -2,6 +2,7 @@
 using FluentMigrator.Runner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Data.SqlClient;
 
 namespace EStore.Services
 {
@@ -26,6 +27,31 @@ namespace EStore.Services
                 return scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
             }
         }
+
+        public void EnsureDatabaseExists(string connectionString)
+{
+    // Parse connection string to get DB name and connection to master
+    var builder = new SqlConnectionStringBuilder(connectionString);
+    var databaseName = builder.InitialCatalog;
+    
+    // Connect to master DB to create DB if missing
+    builder.InitialCatalog = "master";
+
+    using var connection = new SqlConnection(builder.ConnectionString);
+    connection.Open();
+
+    var cmdText = $@"
+        IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'{databaseName}')
+        BEGIN
+            CREATE DATABASE [{databaseName}];
+        END";
+
+    using var command = new SqlCommand(cmdText, connection);
+    command.ExecuteNonQuery();
+}
+
+
+
 
         public void RunMigrations()
         {

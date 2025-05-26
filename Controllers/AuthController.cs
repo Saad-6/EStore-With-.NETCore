@@ -31,9 +31,10 @@ public class AuthController : ControllerBase
             }
         }
         var response = await _emailService.SendOTPAsync(request.Email);
+        // Because we haven't set up Email Account yet so
         if (response.Success)
         {
-        return Ok();
+            return Ok();
 
         }
         return BadRequest(response.Error);
@@ -43,6 +44,7 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> VerifyOTP([FromBody] VerifyOTPDTO request)
     {
         var response = await _emailService.VerifyOTPAsync(request.Email,request.OTP);
+        // Because we haven't set up Email Account yet so
         if (response.Success)
         {
             return Ok();
