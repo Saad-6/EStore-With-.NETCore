@@ -1,4 +1,0 @@
-StaticFiles/
-obj/
-bin/
-Migrations/

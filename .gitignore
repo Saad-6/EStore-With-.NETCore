@@ -1,0 +1,10 @@
+# Ignore everything in StaticFiles
+StaticFiles/*
+
+# But NOT the data folder
+!StaticFiles/data/
+!StaticFiles/data/**
+
+obj/
+bin/
+Migrations/
