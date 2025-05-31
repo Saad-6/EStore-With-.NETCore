@@ -34,8 +34,8 @@ namespace EStore.Services
          IHttpContextAccessor httpContextAccessor)
         {
             _httpContextAccessor = httpContextAccessor;
-            // var baseUrl = siteSettings.GetAllAsync().Result;  // Fetch once during initialization
-            // BaseUrl = baseUrl.FirstOrDefault()?.URL ?? throw new Exception("Base URL not configured");
+             //var baseUrl = siteSettings.GetAllAsync().Result;  // Fetch once during initialization
+           //  BaseUrl = baseUrl.FirstOrDefault()?.URL ?? "Base URL not configured";
             _logger = logger;
             _dataContext = dataContext;
             _fileHandler = fileHandler;
@@ -54,7 +54,7 @@ namespace EStore.Services
             }
             else
             {
-                BaseUrl = "http://localhost";  // fallback if no HTTP context (e.g. background service)
+                BaseUrl = "http://localhost:3000";  // fallback if no HTTP context (e.g. background service)
             }
         }
 
@@ -268,9 +268,37 @@ namespace EStore.Services
                 await _logger.LogAsync(ex.Message);
                 throw new Exception("An error occurred while fetching currency settings.", ex);
             }
+
+        }
+        public async Task<bool> IsSiteSetupComplete()
+        {
+          var settings = await GetGeneralSettingsAsync();
+          return settings.IsSetupComplete;
         }
 
-        public async Task SeedDeliverySettingsAsync()
+        public async Task<bool> IsEmailSetupComplete()
+        {
+            if (!await _dataContext.EmailConfiguration.AnyAsync())
+            {
+                return false;
+            }
+            return true;
+        }
+
+        public async Task SeedDefaultSettingsAsync()
+        {
+           await SeedDeliverySettingsAsync();
+           await SeedIsSetupComplete();
+        }
+        async Task SeedIsSetupComplete()
+        { 
+            if (!await _dataContext.StoreSettings.AnyAsync())
+            {
+                await _dataContext.InsertAsync(new StoreSettingsEntity{ });
+            }
+        }
+
+       async Task SeedDeliverySettingsAsync()
         {
             if (!await _dataContext.DeliverySettings.AnyAsync())
             {
@@ -335,16 +363,14 @@ namespace EStore.Services
 
 
         }
-        private async Task<StoreSettingsEntity?> BuildSettings()
+        private async Task<StoreSettingsEntity> BuildSettings()
         {
-            var storeSettings =  _dataContext.GetTable<StoreSettingsEntity>();
-            var all = storeSettings.ToList();
-
-            if (all.Count != 1)
+            var storeSettings =  _dataContext.StoreSettings.ToList();
+            if (storeSettings.Count != 1)
             {
                 return null;
             }
-            var settings = all.First();
+            var settings = storeSettings.First();
 
             //settings.LogoURL = settings.URL + '/' + settings.LogoURL;
             //settings.FaviconURL = settings.URL + '/' + settings.FaviconURL;

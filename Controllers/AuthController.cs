@@ -12,23 +12,35 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthRepository _authRepository;
     private readonly IEmailService _emailService;
-    public AuthController(IAuthRepository authRepository, IEmailService emailService)
+    private readonly IAppSettingsService _storeSettings;
+    public AuthController(IAuthRepository authRepository,
+     IEmailService emailService,
+     IAppSettingsService storeSettings
+     )
     {
       _authRepository = authRepository;
       _emailService = emailService;
+      _storeSettings = storeSettings;
     }
 
     [HttpPost("RequestOTP")]
     public async Task<IActionResult> RequestOTP([FromBody] RequestOTPDTO request)
     {
+        var emailSetupIsConfigured = await _storeSettings.IsEmailSetupComplete();
+        if(!emailSetupIsConfigured)
+        {
+            return Ok("SMTP is not currently set up for this site");
+        }
+
         if (request.IsPasswordRecovery)
         {
         var userExists = await _authRepository.UserExists(request.Email);
-            if (!userExists)
-            {
-            return BadRequest("Email Not Linked To A User");
 
-            }
+        if (!userExists)
+        {
+        return BadRequest("Email Not Linked To A User");
+        }
+
         }
         var response = await _emailService.SendOTPAsync(request.Email);
         // Because we haven't set up Email Account yet so
@@ -43,6 +55,12 @@ public class AuthController : ControllerBase
     [HttpPost("VerifyOTP")]
     public async Task<IActionResult> VerifyOTP([FromBody] VerifyOTPDTO request)
     {
+        var emailSetupIsConfigured = await _storeSettings.IsEmailSetupComplete();
+        if(!emailSetupIsConfigured)
+        {
+            return Ok(new {message = "SMTP is not currently set up for this site"});
+        }
+
         var response = await _emailService.VerifyOTPAsync(request.Email,request.OTP);
         // Because we haven't set up Email Account yet so
         if (response.Success)
@@ -52,9 +70,23 @@ public class AuthController : ControllerBase
         }
         return BadRequest(response.Error);
     }
+
+    [HttpGet("SetUpStatus")]
+    public async Task<IActionResult> IsStoreSetupComplete()
+    {
+        var response = await _storeSettings.IsSiteSetupComplete();
+        return Ok(new {IsStoreSetup = response});
+        
+    }
+
     [HttpPost("ResetPassword")]
     public async Task<IActionResult> ResetPassword(ResetPasswordDTO model)
     {
+        var emailSetupIsConfigured = await _storeSettings.IsEmailSetupComplete();
+        if(!emailSetupIsConfigured)
+        {
+            return StatusCode(500, "SMTP is not currently set up for this site, cannot send an OTP");
+        }
         var response = await _authRepository.ResetPassword(model.Email, model.Password);
         if (response.Success)
         {

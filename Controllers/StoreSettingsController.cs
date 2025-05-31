@@ -122,7 +122,6 @@ public class StoreSettingsController : ControllerBase
     // Get Available Currencies from a static file
 
     [HttpGet("Currency/available")]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAvailableCurrencies()
     {
         var currencies = Helper.GetSimplifiedCurrencies(CURRENCIES_PATH);

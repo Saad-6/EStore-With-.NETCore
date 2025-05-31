@@ -38,6 +38,7 @@ public class AltDataContext : DataConnection
     public ITable<DeliveryEntity> DeliverySettings => this.GetTable<DeliveryEntity>();
     public ITable<NewArrivalsEntity> NewArrivals => this.GetTable<NewArrivalsEntity>();
     public ITable<ProductImageEntity> ProductImages => this.GetTable<ProductImageEntity>();
+    public ITable<StoreSettingsEntity> StoreSettings => this.GetTable<StoreSettingsEntity>();
     public ITable<VariantOptionEntity> VariantOptions => this.GetTable<VariantOptionEntity>();
     public ITable<HeroCarouselEntity> HomePageCarousels => this.GetTable<HeroCarouselEntity>();
     public ITable<HomePageLayoutEntity> HomePageLayouts => this.GetTable<HomePageLayoutEntity>();

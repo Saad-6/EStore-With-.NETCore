@@ -13,5 +13,7 @@ public interface IAppSettingsService
     Task<StoreSettingsEntity> GetGeneralSettingsAsync();
     Task<DeliveryDTO> GetDeliverySettingsAsync();
     Task<CurrencyDTO> GetCurrencySettingsAsync();
-    Task SeedDeliverySettingsAsync();
+    Task SeedDefaultSettingsAsync();
+    Task<bool> IsSiteSetupComplete();
+    Task<bool> IsEmailSetupComplete();
 }

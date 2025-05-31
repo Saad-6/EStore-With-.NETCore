@@ -25,8 +25,8 @@ public class Seed
             // Seed Default Navigation And Assign The Navigation Links
             await navigationService.SeedNavigationAsync();
 
-            // Seed Default Delivery Settings
-            await appSettingsService.SeedDeliverySettingsAsync();
+            // Seed Default App Settings
+            await appSettingsService.SeedDefaultSettingsAsync();
         }
     }
 

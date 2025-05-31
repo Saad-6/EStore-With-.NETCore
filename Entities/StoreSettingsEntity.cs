@@ -11,14 +11,20 @@ public class StoreSettingsEntity : SiteSettings
     [PrimaryKey, Identity]
     public new int Id { get; set; }
 
+    [Column(Name = "IsSetupComplete ", CanBeNull = false)]
+    public bool IsSetupComplete  { get; set; } = false;
+
+    [Column(Name = "IsEmailSetupComplete", CanBeNull = false)]
+    public bool IsEmailSetupComplete  { get; set; } = false;
+
     [Column(Name = "URL"), NotNull]
-    public override string URL {  get; set; } // Domain
+    public override string URL {  get; set; } = "http//localhost:3000";// Domain
 
     [Column(Name = "SiteName"), NotNull]
-    public string SiteName { get; set; }
+    public string SiteName { get; set; } = "Your Site Name";
 
     [Column(Name = "LogoURL"), Nullable]
-    public string LogoURL { get; set; }
+    public string LogoURL { get; set; } 
 
     [Column(Name = "FaviconURL"), Nullable]
     public string FaviconURL { get; set; }
@@ -36,4 +42,5 @@ public class StoreSettingsEntity : SiteSettings
     // Delivery
     [Column(Name = "DeliveryEntiyId", CanBeNull = true)]
     public int DeliveryEntiyId { get; set; }
+
 }
