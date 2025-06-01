@@ -25,6 +25,34 @@ public class StoreSettingsController : ControllerBase
         _appSettingsService = appSettingsService;
         _emailService = emailService;
     }
+    
+    [HttpPost("Setup")]
+    public async Task<IActionResult> SetupStore([FromForm] StoreSetupDto setupData)
+    {
+        try
+        {
+            // Validate the incoming data
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(new { success = false, message = "Invalid data provided", errors = ModelState });
+            }
+            
+            response = await _appSettingsService.SetUpStoreDetails(setupData);
+
+            if (response.Success)
+            {
+                return Ok(new { success = true, message = "Store setup completed successfully!" });
+                
+            }
+
+            return BadRequest(new { sucess = false, message = response.Error });
+
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { success = false, message = "Setup failed", error = ex.Message });
+        }
+    }
 
     // Get General Store Settings
     [HttpGet]
@@ -87,7 +115,7 @@ public class StoreSettingsController : ControllerBase
             return BadRequest(new { message = "Invalid URL" });
         }
 
-         var currentSettings = await _appSettingsService.AddOrUpdateGeneralSettingsAsync(dto);
+        var currentSettings = await _appSettingsService.AddOrUpdateGeneralSettingsAsync(dto);
 
         return Ok(currentSettings);
     }
@@ -109,7 +137,7 @@ public class StoreSettingsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> CreateOrUpdateDeliverySettings([FromBody] DeliveryDTO dto)
     {
-        var response = await _appSettingsService.UpdateDeliverySettingsAsync(dto);
+         response = await _appSettingsService.UpdateDeliverySettingsAsync(dto);
         if (response.Success)
         {
             return Ok();

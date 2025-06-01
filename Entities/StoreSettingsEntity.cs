@@ -17,6 +17,9 @@ public class StoreSettingsEntity : SiteSettings
     [Column(Name = "IsEmailSetupComplete", CanBeNull = false)]
     public bool IsEmailSetupComplete  { get; set; } = false;
 
+    [Column(Name = "EPaymentSetup", CanBeNull = true)]
+    public bool EPaymentSetup  { get; set; } = false;
+
     [Column(Name = "URL"), NotNull]
     public override string URL {  get; set; } = "http//localhost:3000";// Domain
 

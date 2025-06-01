@@ -14,6 +14,7 @@ public class StoreSettingsSchema : Migration
              .WithColumn(nameof(StoreSettingsEntity.DeliveryEntiyId)).AsInt32().Nullable()
              .WithColumn(nameof(StoreSettingsEntity.IsEmailSetupComplete)).AsBoolean().NotNullable()
              .WithColumn(nameof(StoreSettingsEntity.IsSetupComplete)).AsBoolean().NotNullable()
+             .WithColumn(nameof(StoreSettingsEntity.EPaymentSetup)).AsBoolean().NotNullable()
              .WithColumn(nameof(StoreSettingsEntity.URL)).AsString().NotNullable()
              .WithColumn(nameof(StoreSettingsEntity.SiteName)).AsString(200).Nullable()
              .WithColumn(nameof(StoreSettingsEntity.LogoURL)).AsString(500).Nullable()

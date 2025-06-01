@@ -29,6 +29,7 @@ public class AltDataContext : DataConnection
     public ITable<TopStripEntity> TopStrips => this.GetTable<TopStripEntity>();
     public ITable<DiscountEntity> Discounts => this.GetTable<DiscountEntity>();
     public ITable<CartItemEntity> CartItems => this.GetTable<CartItemEntity>();
+    public ITable<StripeEntity> StripeAccounts => this.GetTable<StripeEntity>();
     public ITable<CurrencyEntity> Currencies => this.GetTable<CurrencyEntity>();
     public ITable<CategoryEntity> Categories => this.GetTable<CategoryEntity>();
     public ITable<StripTextEntity> StripTexts => this.GetTable<StripTextEntity>();

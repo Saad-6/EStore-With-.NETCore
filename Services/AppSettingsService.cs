@@ -19,7 +19,7 @@ namespace EStore.Services
         private readonly ILogRepository _logger;
         private readonly AltDataContext _dataContext;
         private readonly FileHandler _fileHandler;
-        private int _deliverySettingsId;
+        private readonly int _deliverySettingsId;
         private const string DIRECTORY = "StaticFiles";
         private const string SUB_DIRECTORY = "images/site";
         // Response object used to send back the success/error response
@@ -59,6 +59,12 @@ namespace EStore.Services
         }
 
 
+        }
+
+        public async Task<Response> SetUpStoreDetails(StoreSetupDto model)
+        {
+            
+            return response;
         }
 
         // Adds or updates the active currency settings in the database

@@ -7,6 +7,7 @@ namespace EStore.Interfaces;
 public interface IAppSettingsService
 {
     public string BaseUrl { get;  }
+    Task<Response> SetUpStoreDetails(StoreSetupDto model);
     Task<Response> AddOrUpdateActiveCurrencyAsync(CurrencyDTO currencyDTO);
     Task<Response> UpdateDeliverySettingsAsync(DeliveryDTO dto);
     Task<StoreSettingsEntity> AddOrUpdateGeneralSettingsAsync(StoreSettingsDTO dto);
