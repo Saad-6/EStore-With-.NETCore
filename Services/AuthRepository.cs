@@ -59,8 +59,6 @@ public class AuthRepository : IAuthRepository
 
         userEntity.SignUp(username, email, password);
 
-        await EnsureRoleExists();
-
         var customerRole = await _dataContext.Roles.FirstOrDefaultAsync(m => m.Role == "Customer");
         Console.WriteLine("Role for cusotmer in db : ",customerRole);
         userEntity.RoleId = customerRole?.Id;
@@ -76,6 +74,10 @@ public class AuthRepository : IAuthRepository
 
         return new Response { Success = true };
 
+    }
+    public async Task SeedRolesAsync()
+    {
+         await EnsureRoleExists();
     }
     private async Task EnsureRoleExists()
     {

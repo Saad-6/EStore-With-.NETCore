@@ -29,7 +29,6 @@ public class AltDataContext : DataConnection
     public ITable<TopStripEntity> TopStrips => this.GetTable<TopStripEntity>();
     public ITable<DiscountEntity> Discounts => this.GetTable<DiscountEntity>();
     public ITable<CartItemEntity> CartItems => this.GetTable<CartItemEntity>();
-    public ITable<StripeEntity> StripeAccounts => this.GetTable<StripeEntity>();
     public ITable<CurrencyEntity> Currencies => this.GetTable<CurrencyEntity>();
     public ITable<CategoryEntity> Categories => this.GetTable<CategoryEntity>();
     public ITable<StripTextEntity> StripTexts => this.GetTable<StripTextEntity>();
@@ -42,6 +41,7 @@ public class AltDataContext : DataConnection
     public ITable<StoreSettingsEntity> StoreSettings => this.GetTable<StoreSettingsEntity>();
     public ITable<VariantOptionEntity> VariantOptions => this.GetTable<VariantOptionEntity>();
     public ITable<HeroCarouselEntity> HomePageCarousels => this.GetTable<HeroCarouselEntity>();
+    public ITable<PaymentGatewayEntity> PaymentGateways => this.GetTable<PaymentGatewayEntity>();
     public ITable<HomePageLayoutEntity> HomePageLayouts => this.GetTable<HomePageLayoutEntity>();
     public ITable<SimpleCategoryEntity> HomePageCategories => this.GetTable<SimpleCategoryEntity>();
     public ITable<SelectedVariantEntity> SelectedVariants => this.GetTable<SelectedVariantEntity>();

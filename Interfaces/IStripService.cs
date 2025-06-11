@@ -1,6 +1,7 @@
 ﻿using EStore.DTOs;
 using EStore.Entities;
 using EStore.Models;
+using System.Text;
 
 namespace EStore.Interfaces;
 
@@ -12,3 +13,4 @@ public interface IStripService
     Task<Response> UpdateStrip(TopStripEntity strip);
     Task<StripDTO> GetStrip();
 }
+

@@ -4,6 +4,7 @@ using EStore.Entities;
 using EStore.Exceptions;
 using EStore.Interfaces;
 using EStore.Models;
+using EStore.Utility;
 using LinqToDB;
 using LinqToDB.Data;
 using System.IO;
@@ -43,7 +44,7 @@ namespace EStore.Services
             response = new Response();
 
             var baseUrl = siteSettings.GetAllAsync().Result;
-        BaseUrl = baseUrl.FirstOrDefault()?.URL;
+            BaseUrl = baseUrl.FirstOrDefault()?.URL;
 
         if (string.IsNullOrEmpty(BaseUrl))
         {
@@ -63,7 +64,131 @@ namespace EStore.Services
 
         public async Task<Response> SetUpStoreDetails(StoreSetupDto model)
         {
-            
+            using(var transaction = _dataContext.BeginTransaction())
+            {
+                try
+                {
+                    var allSettings = await _dataContext.StoreSettings.ToListAsync();
+                    if(allSettings.Count != 1)
+                    {
+                        response.Success = false;
+                        response.Error = "Multiple Settings found";
+                        return response;
+                    }
+                    var settings = allSettings.First();
+
+                    settings.SiteName = model.SiteName;
+
+                    if(!string.IsNullOrEmpty(model.GoogleFontApiKey))
+                    {
+                        settings.GoogleFontsAPIKey = model.GoogleFontApiKey;
+                    }
+
+                    if (!string.IsNullOrEmpty(model.Domain))
+                    {
+                        settings.URL = model.Domain;
+                    }
+
+                    if(model.Logo != null)
+                    {
+                        string logoUrl =  (await _fileHandler.SaveFileAsync(model.Logo, DIRECTORY, SUB_DIRECTORY)).Data as string ?? "";
+                        settings.LogoURL = logoUrl;
+                    }
+
+                    if (model.Favicon != null)
+                    {
+                        string faviconUrl = (await _fileHandler.SaveFileAsync(model.Favicon, DIRECTORY, SUB_DIRECTORY)).Data as string ?? "";
+                        settings.FaviconURL = faviconUrl;
+                    }
+
+                    // Handle Currency
+                    if(! await _dataContext.Currencies.AnyAsync())
+                    {
+                        var currencyName = Helper.GetCurrencyNameBySymbol(DIRECTORY, Helper.CURRENCIES_PATH);
+                        var currencyId = await _dataContext.InsertWithInt32IdentityAsync(new CurrencyEntity
+                        {
+                            Symbol = model.Currency,
+                            Name = currencyName,
+                            LeftOriented = model.CurrencyLeftOriented
+                        });
+                        settings.CurrencyEntityId = currencyId;
+                    }
+
+                    // Handle Delivery
+                    var deliverySettings = await _dataContext.DeliverySettings.FirstOrDefaultAsync();
+
+                    settings.DeliveryEntiyId = deliverySettings?.Id ?? 0;
+
+                    var states = await _dataContext.States
+                               .LoadWith(m => m.Cities)
+                               .ThenLoad(n => n.Regions)
+                               .Where(m => m.DeliveryEntityId == _deliverySettingsId)
+                               .ToListAsync();
+                    states.ForEach(state =>
+                    {
+                        state.DeliveryFeeAdjustment = model.StandardDeliveryFee;
+                        state?.Cities?.ForEach(city =>
+                        {
+                            city.DeliveryFeeAdjustment = model.StandardDeliveryFee;
+                        });
+                    });
+
+                    await UpdateDeliverySettingsAsync(new DeliveryDTO { States = states });
+
+                    // Handle Email
+                    if (Helper.IsNotNullOrEmptyListOfString(model.EmailAddress, model.EmailPassword, model.EmailServer))
+                    {
+                        var emailConfiguration = new EmailConfigurationEntity
+                        {
+                            Email = model.EmailAddress,
+                            Password = model.EmailPassword,
+                            Port = model.EmailPort,
+                            Server = model.EmailServer
+                        };
+                        await _dataContext.InsertAsync(emailConfiguration);
+                        settings.IsEmailSetupComplete = true;
+                    }
+
+                    // Handle Payment Gateway
+                    if (Helper.IsNotNullOrEmptyListOfString(model.PaymentSecretKey, model.PaymentGatewayName))
+                    {
+                        var paymentGateway = new PaymentGatewayEntity
+                        {
+                            CreatedAt = DateTime.UtcNow,
+                            UpdatedAt = DateTime.UtcNow,
+                            IsActive = true,
+                            SecretKey = model.PaymentSecretKey,
+                            PublicKey = model.PaymentPublicKey ?? "Public key not configured",
+                            Name = model.PaymentGatewayName,
+                            WebhookSecret = model.PaymentWebhookSecret ?? ""
+                        };
+                        await _dataContext.InsertAsync(paymentGateway);
+                        settings.EPaymentSetup = true;
+                    }
+
+                    // Create Admin Account
+                    if (!Helper.IsNotNullOrEmptyListOfString(model.AdminEmail, model.AdminUsername, model.AdminPassword))
+                    {
+                        throw new Exception("Admin account details cannot be empty");
+                    }
+                    var role = await _dataContext.Roles.FirstOrDefaultAsync(m => m.Role == "Admin");
+                    var user = new UserEntity();
+                    user.SignUp(model.AdminUsername, model.AdminEmail, model.AdminPassword);
+                    user.RoleId = role.Id;
+                    user.EmailConfirmed = false;
+                    var result = await _dataContext.InsertAsync(user);
+                    settings.IsSetupComplete = true;
+                    await _dataContext.UpdateAsync(settings);
+                    await transaction.CommitAsync();
+                }
+                catch(Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    await _logger.LogAsync(ex.Message);
+                    response.Success = false;
+                    response.Error = ex.Message;
+                }
+            }
             return response;
         }
 
@@ -294,9 +419,9 @@ namespace EStore.Services
         public async Task SeedDefaultSettingsAsync()
         {
            await SeedDeliverySettingsAsync();
-           await SeedIsSetupComplete();
+           await SeedStoreSettingsAsync();
         }
-        async Task SeedIsSetupComplete()
+        async Task SeedStoreSettingsAsync()
         { 
             if (!await _dataContext.StoreSettings.AnyAsync())
             {

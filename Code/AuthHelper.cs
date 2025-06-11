@@ -121,4 +121,9 @@ public class AuthHelper : IAuthRepository
     {
         throw new NotImplementedException();
     }
+
+    public Task SeedRolesAsync()
+    {
+        throw new NotImplementedException();
+    }
 }

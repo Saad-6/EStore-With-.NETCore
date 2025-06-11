@@ -11,4 +11,5 @@ public interface IAuthRepository
     Task<Response> ResetPassword(string email, string password);
     Task<string> GenerateJwtToken(object user);
     Task<bool> UserExists(string email);
+    Task SeedRolesAsync();
 }

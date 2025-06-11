@@ -152,7 +152,7 @@ public class StoreSettingsController : ControllerBase
     [HttpGet("Currency/available")]
     public async Task<IActionResult> GetAvailableCurrencies()
     {
-        var currencies = Helper.GetSimplifiedCurrencies(CURRENCIES_PATH);
+        var currencies = Helper.GetSimplifiedCurrencies(Helper.CURRENCIES_PATH);
 
         return Ok(currencies);
     }
