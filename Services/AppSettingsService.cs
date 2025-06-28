@@ -18,13 +18,13 @@ namespace EStore.Services
 
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ILogRepository _logger;
+        private readonly IStaticIdsService _staticIds;
         private readonly AltDataContext _dataContext;
         private readonly FileHandler _fileHandler;
-        private readonly int _deliverySettingsId;
         private const string DIRECTORY = "StaticFiles";
         private const string SUB_DIRECTORY = "images/site";
         // Response object used to send back the success/error response
-        private Response response;
+        private Response response = new();
 
         // Constructor initializes necessary services and fetches base URL
         public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings,
@@ -40,8 +40,7 @@ namespace EStore.Services
             _logger = logger;
             _dataContext = dataContext;
             _fileHandler = fileHandler;
-            _deliverySettingsId = staticIds.DeliverySettingsId;
-            response = new Response();
+            _staticIds = staticIds;
 
             var baseUrl = siteSettings.GetAllAsync().Result;
             BaseUrl = baseUrl.FirstOrDefault()?.URL;
@@ -116,13 +115,13 @@ namespace EStore.Services
 
                     // Handle Delivery
                     var deliverySettings = await _dataContext.DeliverySettings.FirstOrDefaultAsync();
-
+                    var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
                     settings.DeliveryEntiyId = deliverySettings?.Id ?? 0;
 
                     var states = await _dataContext.States
                                .LoadWith(m => m.Cities)
                                .ThenLoad(n => n.Regions)
-                               .Where(m => m.DeliveryEntityId == _deliverySettingsId)
+                               .Where(m => m.DeliveryEntityId == deliverySettingsId)
                                .ToListAsync();
                     states.ForEach(state =>
                     {
@@ -150,7 +149,7 @@ namespace EStore.Services
                     }
 
                     // Handle Payment Gateway
-                    if (Helper.IsNotNullOrEmptyListOfString(model.PaymentSecretKey, model.PaymentGatewayName))
+                    if (Helper.IsNotNullOrEmptyListOfString(model?.PaymentSecretKey, model?.PaymentGatewayName, model.PaymentPublicKey))
                     {
                         var paymentGateway = new PaymentGatewayEntity
                         {
@@ -158,7 +157,7 @@ namespace EStore.Services
                             UpdatedAt = DateTime.UtcNow,
                             IsActive = true,
                             SecretKey = model.PaymentSecretKey,
-                            PublicKey = model.PaymentPublicKey ?? "Public key not configured",
+                            PublicKey = model.PaymentPublicKey,
                             Name = model.PaymentGatewayName,
                             WebhookSecret = model.PaymentWebhookSecret ?? ""
                         };
@@ -273,11 +272,12 @@ namespace EStore.Services
             {
                 try
                 {
+                    var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
                     // Get existing states from DB (including cities and regions)
                     var existingStates = await _dataContext.States
                         .LoadWith(s => s.Cities)
                         .ThenLoad(c => c.Regions)
-                        .Where(s => s.DeliveryEntityId == _deliverySettingsId)
+                        .Where(s => s.DeliveryEntityId == deliverySettingsId)
                         .ToListAsync();
 
                    // Separate Ids
@@ -290,10 +290,11 @@ namespace EStore.Services
                    await _dataContext.Cities.Where(entity => existingCitiesId.Contains(entity.Id)).DeleteAsync();
                    await _dataContext.States.Where(entity => existingStateIds.Contains(entity.Id)).DeleteAsync();
 
+                   
                     // Insert 
                     foreach (var state in dto.States)
                     {
-                        state.DeliveryEntityId = _deliverySettingsId;
+                        state.DeliveryEntityId = deliverySettingsId;
                         var stateId = await _dataContext.InsertWithInt32IdentityAsync(state);
 
                         foreach(var city in state.Cities)
@@ -330,11 +331,12 @@ namespace EStore.Services
         {
             try
             {
+                var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
                 // Load all states, cities, and regions from the database
                 var states = await _dataContext.States
                                                .LoadWith(m => m.Cities)
                                                .ThenLoad(n => n.Regions)
-                                               .Where(m => m.DeliveryEntityId == _deliverySettingsId)
+                                               .Where(m => m.DeliveryEntityId == deliverySettingsId)
                                                .ToListAsync();
 
                 // Map the fetched data into DeliveryDTO

@@ -83,16 +83,7 @@ public class LayoutRepository : ILayoutRepository
 
     public async Task<HomePageLayout> GetActiveLayout()
     {
-        
         var activeLayoutId = (await _context.HomePageLayouts.Where(m => m.IsActive == true).FirstOrDefaultAsync())?.Id ?? 0;
-
-        // For the first time, when no layout exists ; we seed a default layout
-        if(activeLayoutId == 0)
-        {
-            await _logger.LogAsync("Seeding Layout");
-            await SeedLayout();
-            await GetActiveLayout();
-        }
         return await GetByIdAsync(activeLayoutId);
     }
     private async Task<HomePageSettings> MapSettingsQueryAsync(int homePageSettingsId)

@@ -14,15 +14,14 @@ public class FooterService : IFooterService
     private readonly AltDataContext _context;
     private readonly ILinkService _linkService;
     private readonly ILogRepository _logger;
+    private readonly IStaticIdsService _staticIds;
     Response response = new Response();
-    private int _footerId;
-
     public FooterService(AltDataContext context, ILinkService linkService, ILogRepository logger, IStaticIdsService staticIds)
     {
         _context = context;
         _linkService = linkService;
         _logger = logger;
-        _footerId = staticIds.FooterId;
+        _staticIds = staticIds;
     }
 
     public async Task<Response> ActivateFooterLink(int linkId)
@@ -68,25 +67,26 @@ public class FooterService : IFooterService
     {
         if(!await _context.Icons.AnyAsync())
         {
-        try
-        {
-        var icons = new List<IconEntity>()
-        {
+            try
+            { 
+                var footerId = await _staticIds.GetFooterIdAsync();
+                var icons = new List<IconEntity>()
+                {
+         
+                new IconEntity {FooterId = footerId, LinkUrl = "#" ,Platform = "Facebook", IsActive = false, DisplayOrder = 1},
+                new IconEntity {FooterId = footerId, LinkUrl = "#" ,Platform = "X", IsActive = false, DisplayOrder = 2},
+                new IconEntity {FooterId = footerId, LinkUrl = "#" ,Platform = "Instagram", IsActive = false, DisplayOrder = 3},
+                new IconEntity {FooterId = footerId, LinkUrl = "#" ,Platform = "LinkedIn", IsActive = false, DisplayOrder = 4},
+                new IconEntity {FooterId = footerId, LinkUrl = "#" ,Platform = "Whatsapp", IsActive = false, DisplayOrder = 5},
 
-        new IconEntity {FooterId = _footerId, LinkUrl = "#" ,Platform = "Facebook", IsActive = false, DisplayOrder = 1},
-        new IconEntity {FooterId = _footerId, LinkUrl = "#" ,Platform = "X", IsActive = false, DisplayOrder = 2},
-        new IconEntity {FooterId = _footerId, LinkUrl = "#" ,Platform = "Instagram", IsActive = false, DisplayOrder = 3},
-        new IconEntity {FooterId = _footerId, LinkUrl = "#" ,Platform = "LinkedIn", IsActive = false, DisplayOrder = 4},
-        new IconEntity {FooterId = _footerId, LinkUrl = "#" ,Platform = "Whatsapp", IsActive = false, DisplayOrder = 5},
-
-        };
-      
-        await _context.BulkCopyAsync(icons);
-        }
-        catch(Exception ex)
-        {
-           await  _logger.LogAsync(ex.Message);
-        }
+                };
+              
+                await _context.BulkCopyAsync(icons);
+            }
+            catch(Exception ex)
+            {
+               await  _logger.LogAsync(ex.Message);
+            }
 
         }
 
@@ -96,27 +96,29 @@ public class FooterService : IFooterService
     {
         var footerTypes = new[]
        {
-        LinkType.universal.ToString().ToLower(),
-        LinkType.customer_service.ToString().ToLower(),
-        LinkType.quick_access.ToString().ToLower()
+        nameof(LinkType.universal).ToLower(),
+        nameof(LinkType.customer_service).ToLower(),
+        nameof(LinkType.quick_access).ToLower()
        };
-
-        var linksToUpdate = await _context.Links
+        var footerId = await _staticIds.GetFooterIdAsync();
+        var count = await _context.Links
             .Where(l => footerTypes.Contains(l.Type))
-            .ToListAsync();
-
-        foreach(var link in linksToUpdate)
-        {
-            link.FooterId = _footerId;
-            await _context.UpdateAsync(link);
-        }
+            .CountAsync();
+        var sql = _context.Links
+            .Where(l => footerTypes.Contains(l.Type))
+            .Set(l => l.FooterId, footerId).ToString();
+         await _context.Links
+            .Where(l => footerTypes.Contains(l.Type))
+            .Set(l => l.FooterId, footerId)
+            .UpdateAsync();
     }
 
     public async Task<List<LinkDTO>> GetActiveFooterLinks()
     {
-        var links = await _context.Links.Where(m=>m.FooterId == _footerId).Select(m=> new LinkDTO
+        var footerId = await _staticIds.GetFooterIdAsync();
+        var links = await _context.Links.Where(m=>m.FooterId == footerId).Select(m=> new LinkDTO
         {
-            DisplayOrder = m.DisplayOrder,
+            DisplayOrder = m.FooterDisplayOrder,
             Id = m.Id,
             LinkType = m.Type,
             Name = m.Name,
@@ -130,16 +132,16 @@ public class FooterService : IFooterService
     {
         var footerTypes = new[]
        {
-        LinkType.universal.ToString().ToLower(),
-        LinkType.customer_service.ToString().ToLower(),
-        LinkType.quick_access.ToString().ToLower()
+        nameof(LinkType.universal).ToLower(),
+        nameof(LinkType.customer_service).ToLower(),
+        nameof(LinkType.quick_access).ToLower()
        };
 
         var linksThatCanBeInFooter = await _context.Links
             .Where(l => footerTypes.Contains(l.Type))
             .Select(m => new LinkDTO
             {
-                DisplayOrder = m.DisplayOrder,
+                DisplayOrder = m.FooterDisplayOrder,
                 Id = m.Id,
                 LinkType = m.Type,
                 Name = m.Name,
@@ -157,7 +159,7 @@ public class FooterService : IFooterService
             response.Success = false;
             return response;
         }
-         footer.AboutUsText = aboutUs;
+        footer.AboutUsText = aboutUs;
         await _context.UpdateAsync(footer);
         return response;
 
@@ -176,8 +178,8 @@ public class FooterService : IFooterService
             }
             if (active)
             {
-
-                link.FooterId = _footerId;
+                var footerId = await _staticIds.GetFooterIdAsync();
+                link.FooterId = footerId;
             }
             else
             {

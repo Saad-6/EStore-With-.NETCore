@@ -23,6 +23,9 @@ public class LinkEntity
     [Column(Name = "NavigationId", CanBeNull = true)]
     public int NavigationId { get; set; }
 
-    [Column(Name = "DisplayOrder", CanBeNull = true)]
-    public int DisplayOrder { get; set; }
+    [Column(Name = "NavigationDisplayOrder", CanBeNull = true)]
+    public int NavigationDisplayOrder { get; set; }
+    
+    [Column(Name = "FooterDisplayOrder", CanBeNull = true)]
+    public int FooterDisplayOrder { get; set; }
 }

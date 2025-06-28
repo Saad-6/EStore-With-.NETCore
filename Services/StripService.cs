@@ -11,12 +11,12 @@ public class StripService : IStripService
 {
     private readonly AltDataContext _context;
     private readonly ILogRepository _logRepository;
-    private int _stripId;
+    private readonly IStaticIdsService _staticIds;
     Response response = new();
     public StripService(AltDataContext context, IStaticIdsService staticIdsService, ILogRepository logRepository)
     {
         _context = context;
-        _stripId = staticIdsService.StripId;
+        _staticIds  = staticIdsService;
         _logRepository = logRepository;
     }
 
@@ -30,15 +30,11 @@ public class StripService : IStripService
         }
         try
         {
-            if (_stripId == 0)
-            {
-                await InitializeStrip();
-            }
-
+            var stripId = await _staticIds.GetStripIdAsync();
             var stripTextEntity = new StripTextEntity
             {
                 Text = stripText,
-                StripId = _stripId
+                StripId = stripId
             };
             await _context.InsertAsync(stripTextEntity);
         }
@@ -78,12 +74,10 @@ public class StripService : IStripService
     {
         try
         {
-            if(_stripId == 0)
-            {
-                await InitializeStrip();
-            }
-            var strip = await _context.TopStrips.FirstOrDefaultAsync(m => m.Id == _stripId);
-            var stripTexts = await _context.StripTexts.Where(m => m.StripId == _stripId).ToListAsync();
+            var stripId = await _staticIds.GetStripIdAsync();
+            var strip = await _context.TopStrips.FirstOrDefaultAsync(m => m.Id == stripId);
+            var stripTexts = await _context.StripTexts.Where(m => m.StripId == stripId).ToListAsync();
+           
             return new StripDTO
             {
                 BackgroundColor = strip.BackgroundColor,
@@ -149,9 +143,9 @@ public class StripService : IStripService
         }
         return response;
     }
-    async Task InitializeStrip()
+    public async Task SeedTopStrip()
     {
-        _stripId = await _context.InsertWithInt32IdentityAsync(new TopStripEntity
+         await _context.InsertWithInt32IdentityAsync(new TopStripEntity
         {
             TextColor = "text-white",
             BackgroundColor = "bg-slate-900 dark:bg-slate-700",

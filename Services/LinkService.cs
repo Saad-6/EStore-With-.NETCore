@@ -21,13 +21,21 @@ public class LinkService : ILinkService
         _context = context;
         _logger = log;
     }
-    public async Task<Response> ChangeLinkDisplayOrderAsync(int linkId, int displayOrder)
+    public async Task<Response> ChangeLinkDisplayOrderAsync(int linkId, int displayOrder, LinkType linkType = LinkType.navigation)
     {
         try
         {
 
             var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
-            link.DisplayOrder = displayOrder;
+            if (linkType == LinkType.navigation)
+            {
+                link.NavigationDisplayOrder = displayOrder;
+            }
+            else
+            {
+                
+                link.FooterDisplayOrder = displayOrder;
+            }
             await _context.UpdateAsync(link);
         }
         catch (Exception ex)
@@ -41,31 +49,31 @@ public class LinkService : ILinkService
     {
         if (!await _context.Links.AnyAsync())
         {
-        try
-        {
-        var linksToBeSeeded = new List<LinkEntity>()
-        {
-        new LinkEntity{DisplayOrder = 1, Type = LinkType.universal.ToString().ToLower(),  Name = "Home",Url = "/"},
-        new LinkEntity{DisplayOrder = 2, Type = LinkType.universal.ToString().ToLower(),  Name = "About",Url = "/about"},
-        new LinkEntity{DisplayOrder = 3, Type = LinkType.universal.ToString().ToLower(),  Name = "Products",Url = "/products"},
-        new LinkEntity{DisplayOrder = 4, Type = LinkType.universal.ToString().ToLower(),  Name = "Categories",Url = "/categories"},
-        new LinkEntity{DisplayOrder = 5, Type = LinkType.universal.ToString().ToLower(),  Name = "Deals",Url = "/deals"},
-        new LinkEntity{DisplayOrder = 6, Type = LinkType.customer_service.ToString().ToLower(),  Name = "Profile",Url = "/profile"},
-        new LinkEntity{DisplayOrder = 7, Type = LinkType.customer_service.ToString().ToLower(),  Name = "Contact",Url = "/contact"},
-        new LinkEntity{DisplayOrder = 8, Type = LinkType.customer_service.ToString().ToLower(),  Name = "Frequently Asked Questions",Url = "/faq"},
-        new LinkEntity{DisplayOrder = 9, Type = LinkType.navigation.ToString().ToLower(),  Name = "Cart",Url = "/cart"},
-        new LinkEntity{DisplayOrder = 10, Type = LinkType.universal.ToString().ToLower(),  Name = "Blog",Url = "/news"},
-        new LinkEntity{DisplayOrder = 11, Type = LinkType.quick_access.ToString().ToLower(),  Name = "Terms & Conditions",Url = "/termsandconditions"},
-        new LinkEntity{DisplayOrder = 12, Type = LinkType.admin.ToString().ToLower(),  Name = "Maintenance Page",Url = "/maintenance"},
-        };
+            try
+            {
+                var linksToBeSeeded = new List<LinkEntity>()
+                {
+                new LinkEntity{NavigationDisplayOrder = 1,  FooterDisplayOrder = 12, Type = nameof(LinkType.universal).ToLower(),  Name = "Home",Url = "/"},
+                new LinkEntity{NavigationDisplayOrder = 2,  FooterDisplayOrder = 11, Type = nameof(LinkType.universal).ToLower(),  Name = "About",Url = "/about"},
+                new LinkEntity{NavigationDisplayOrder = 3,  FooterDisplayOrder = 10, Type = nameof(LinkType.universal).ToLower(),  Name = "Products",Url = "/products"},
+                new LinkEntity{NavigationDisplayOrder = 4,  FooterDisplayOrder = 9, Type = nameof(LinkType.universal).ToLower(),  Name = "Categories",Url = "/categories"},
+                new LinkEntity{NavigationDisplayOrder = 5,  FooterDisplayOrder = 8, Type = nameof(LinkType.universal).ToLower(),  Name = "Deals",Url = "/deals"},
+                new LinkEntity{NavigationDisplayOrder = 6,  FooterDisplayOrder = 7, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Profile",Url = "/profile"},
+                new LinkEntity{NavigationDisplayOrder = 7,  FooterDisplayOrder = 6, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Contact",Url = "/contact"},
+                new LinkEntity{NavigationDisplayOrder = 8,  FooterDisplayOrder = 5, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Frequently Asked Questions",Url = "/faq"},
+                new LinkEntity{NavigationDisplayOrder = 9,  FooterDisplayOrder = 4, Type = nameof(LinkType.navigation).ToLower(),  Name = "Cart",Url = "/cart"},
+                new LinkEntity{NavigationDisplayOrder = 10, FooterDisplayOrder = 3,  Type = nameof(LinkType.universal).ToLower(),  Name = "Blog",Url = "/news"},
+                new LinkEntity{NavigationDisplayOrder = 11, FooterDisplayOrder = 2,  Type = nameof(LinkType.quick_access).ToLower(),  Name = "Terms & Conditions",Url = "/termsandconditions"},
+                new LinkEntity{NavigationDisplayOrder = 12, FooterDisplayOrder = 1,  Type = nameof(LinkType.admin).ToLower(),  Name = "Maintenance Page",Url = "/maintenance"},
+                };
 
-        await _context.BulkCopyAsync(linksToBeSeeded);
-        }
-        catch (Exception ex)
-        {
-            await _logger.LogAsync(ex.Message);
-            return;
-        }
+            await _context.BulkCopyAsync(linksToBeSeeded);
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogAsync(ex.Message);
+                return;
+            }
 
         }
     }

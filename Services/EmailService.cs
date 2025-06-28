@@ -13,21 +13,22 @@ namespace EStore.Services;
 public class EmailService : IEmailService
 {
     private readonly AltDataContext _dataContext;
-    private readonly int _emailConfigId;
+    private readonly IStaticIdsService _staticIds;
     private readonly ILogRepository _logger;
     private readonly  IRepository<StoreSettingsEntity> _storeSettings;
     Response response = new();
     public EmailService(AltDataContext dataContext, IStaticIdsService staticIdsService, ILogRepository logger, IRepository<StoreSettingsEntity> storeSettings)
     {
         _dataContext = dataContext;
-        _emailConfigId = staticIdsService.EmailConfigurationId;
+        _staticIds =  staticIdsService;
         _logger = logger;
         _storeSettings = storeSettings;
     }
 
     public async Task<EmailConfiguration> GetCredentialsAsync()
     {
-        var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == _emailConfigId);
+        var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
+        var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == emailConfigId);
         if( emailConfig == null)
         {
             return null;
@@ -179,10 +180,11 @@ public class EmailService : IEmailService
     {
         try
         {
-        if(_emailConfigId != 0)
-        {
-            return await UpdateCredentialsAsync(configuration);
-        }
+            var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
+            if(emailConfigId != 0)
+            {
+                return await UpdateCredentialsAsync(configuration);
+            }
             await _dataContext.InsertAsync(new EmailConfigurationEntity
             {
                 Email = configuration.Email,
@@ -203,19 +205,20 @@ public class EmailService : IEmailService
     {
         try
         {
-        var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == _emailConfigId);
-        if (emailConfig == null)
-        {
-            response.Success = false;
-            response.Error = "Configuration Not Found";
+            var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
+            var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == emailConfigId);
+            if (emailConfig == null)
+            {
+                response.Success = false;
+                response.Error = "Configuration Not Found";
+                return response;
+            }
+            emailConfig.Password = configuration.Password;
+            emailConfig.Port = configuration.Port;
+            emailConfig.Server = configuration.Server;
+            emailConfig.Email = configuration.Email;
+            await _dataContext.UpdateAsync(emailConfig);
             return response;
-        }
-        emailConfig.Password = configuration.Password;
-        emailConfig.Port = configuration.Port;
-        emailConfig.Server = configuration.Server;
-        emailConfig.Email = configuration.Email;
-        await _dataContext.UpdateAsync(emailConfig);
-        return response;
         }
         catch(Exception ex)
         {

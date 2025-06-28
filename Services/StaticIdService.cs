@@ -5,23 +5,30 @@ namespace EStore.Services;
 
 public class StaticIdService : IStaticIdsService
 {
-    public int FooterId { get; private set; } 
-    public int NavigationId { get; private set; } 
-    public int StripId { get; private set; }
-    public int DeliverySettingsId { get; private set; }
-    public int EmailConfigurationId { get; private set; }
+    private readonly IRepository<FooterEntity> _footerService;
+    private readonly IRepository<TopStripEntity> _stripService;
+    private readonly IRepository<NavigationEntity> _navService;
+    private readonly IRepository<DeliveryEntity> _deliveryService;
+    private readonly IRepository<EmailConfigurationEntity> _emailService;
 
-    public StaticIdService(IRepository<FooterEntity> footerService,
+    public StaticIdService(
+        IRepository<FooterEntity> footerService,
         IRepository<TopStripEntity> stripService,
         IRepository<NavigationEntity> navService,
         IRepository<DeliveryEntity> deliveryService,
         IRepository<EmailConfigurationEntity> emailService)
     {
-        FooterId = footerService.FirstOrDefaultAsync().Result?.Id ?? 0;
-        StripId = stripService.FirstOrDefaultAsync().Result?.Id ?? 0;
-        NavigationId = navService.FirstOrDefaultAsync()?.Result?.Id ?? 0;
-        DeliverySettingsId = deliveryService.FirstOrDefaultAsync()?.Result?.Id ?? 0;
-        EmailConfigurationId = emailService.FirstOrDefaultAsync()?.Result?.Id ?? 0;
+        _footerService = footerService;
+        _stripService = stripService;
+        _navService = navService;
+        _deliveryService = deliveryService;
+        _emailService = emailService;
     }
 
+    public async Task<int> GetFooterIdAsync() => (await _footerService.FirstOrDefaultAsync())?.Id ?? 0;
+    public async Task<int> GetNavigationIdAsync() => (await _navService.FirstOrDefaultAsync())?.Id ?? 0;
+    public async Task<int> GetStripIdAsync() => (await _stripService.FirstOrDefaultAsync())?.Id ?? 0;
+    public async Task<int> GetDeliverySettingsIdAsync() => (await _deliveryService.FirstOrDefaultAsync())?.Id ?? 0;
+    public async Task<int> GetEmailConfigurationIdAsync() => (await _emailService.FirstOrDefaultAsync())?.Id ?? 0;
 }
+

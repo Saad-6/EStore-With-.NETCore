@@ -28,7 +28,7 @@ public class LayoutController : ControllerBase
     {
         return null;
     }
-    [HttpGet("/api/Layout/active")]
+    [HttpGet("active")]
     public async Task<IActionResult> GetActiveHomePageLayout()
     {
         var activeLayout =  await _layoutRepository.GetActiveLayout();
@@ -44,7 +44,7 @@ public class LayoutController : ControllerBase
     }
 
     [Authorize(Roles = "Admin")]
-    [HttpPost("/api/Layout/update")]
+    [HttpPost("update")]
     public async Task<IActionResult> UpdateHomePageLayout (HomePageLayout layout)
     {
         if (await _layoutRepository.SaveAsync(layout, Operation.Update)) return Ok();

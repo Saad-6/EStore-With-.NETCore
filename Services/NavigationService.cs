@@ -12,14 +12,14 @@ public class NavigationService : INavigationService
 {
     private readonly AltDataContext _context;
     private readonly ILogRepository _logger;
-    private int _navigationId;
+    private readonly IStaticIdsService _staticIds;
     Response response;
 
     public NavigationService(AltDataContext context, ILogRepository logger, IStaticIdsService staticIds)
     {
         _context = context;
         _logger = logger;
-        _navigationId = staticIds.NavigationId;
+        _staticIds = staticIds;
     }
 
     public async Task<Response> ActivateNavigationLink(int linkId)
@@ -49,7 +49,7 @@ public class NavigationService : INavigationService
 
                 links.Add(new LinkEntity
                 {
-                    DisplayOrder = displayOrder,
+                    NavigationDisplayOrder = displayOrder,
                     Name = cat,
                     Type = LinkType.navigation.ToString().ToLower(),
                     Url = $"/products?category={encodedCategoryName}"
@@ -59,8 +59,8 @@ public class NavigationService : INavigationService
         }
         else
         {
-
-        links = await _context.Links.Where(m=>m.NavigationId == _navigationId).ToListAsync();
+            var navigationId = await _staticIds.GetNavigationIdAsync();
+            links = await _context.Links.Where(m=>m.NavigationId == navigationId).ToListAsync();
         }
         return new NavigationDTO
         {
@@ -69,7 +69,7 @@ public class NavigationService : INavigationService
             Links = links.Select(m => new LinkDTO
             {
                 Id = m.Id,
-                DisplayOrder = m.DisplayOrder,
+                DisplayOrder = m.NavigationDisplayOrder,
                 LinkType = m.Type,
                 Url = m.Url,
                 Name = m.Name,
@@ -83,8 +83,8 @@ public class NavigationService : INavigationService
         {
             try
             {
-            await _context.InsertAsync(new NavigationEntity());
-            await AssignLinksToNavigationAsync();
+                await _context.InsertAsync(new NavigationEntity());
+                await AssignLinksToNavigationAsync();
             }
             catch(Exception ex)
             {
@@ -97,24 +97,24 @@ public class NavigationService : INavigationService
     {
         try
         {
-        var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
-        if (link == null)
-        {
-            response.Success = false;
-            response.Error = "Link not found";
-            await _logger.LogAsync(response.Error);
-            return response;
-        }
-        if (active)
-        {
-
-            link.NavigationId = _navigationId;
-        }
-        else
-        {
-            link.NavigationId = 0;
-        }
-        await _context.UpdateAsync(link);
+            var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
+            if (link == null)
+            {
+                response.Success = false;
+                response.Error = "Link not found";
+                await _logger.LogAsync(response.Error);
+                return response;
+            }
+            if (active)
+            {
+                var navigationId = await _staticIds.GetNavigationIdAsync();
+                link.NavigationId = navigationId;
+            }
+            else
+            {
+                link.NavigationId = 0;
+            }
+            await _context.UpdateAsync(link);
 
         }
         catch(Exception ex)
@@ -132,16 +132,11 @@ public class NavigationService : INavigationService
         LinkType.universal.ToString().ToLower(),
         LinkType.navigation.ToString().ToLower(),
        };
-
-        var linksToUpdate = await _context.Links
+        var navigationId = await _staticIds.GetNavigationIdAsync();
+        await _context.Links
             .Where(l => navigationTypes.Contains(l.Type))
-            .ToListAsync();
-
-        foreach (var link in linksToUpdate)
-        {
-            link.NavigationId = _navigationId;
-            await _context.UpdateAsync(link);
-        }
+            .Set(l => l.NavigationId, navigationId)
+            .UpdateAsync();
     }
 
     public async Task<List<LinkDTO>> GetAllAvailableNavigationLinks()
@@ -158,7 +153,7 @@ public class NavigationService : INavigationService
             .Where(l => navigationTypes.Contains(l.Type))
             .Select(m => new LinkDTO
             {
-                DisplayOrder = m.DisplayOrder,
+                DisplayOrder = m.NavigationDisplayOrder,
                 Id = m.Id,
                 LinkType = m.Type,
                 Name = m.Name,
@@ -182,9 +177,11 @@ public class NavigationService : INavigationService
             var navigation = await _context.Navigations.FirstOrDefaultAsync();
             if (!navigation.IsAllCategories)
             {
-              links = await _context.Links.Where(m => m.NavigationId == _navigationId).Select(m => new LinkDTO
+                var navigationId = await _staticIds.GetNavigationIdAsync();
+                
+              links = await _context.Links.Where(m => m.NavigationId == navigationId).Select(m => new LinkDTO
               {
-               DisplayOrder = m.DisplayOrder,
+               DisplayOrder = m.NavigationDisplayOrder,
                Id = m.Id,
                LinkType = m.Type,
                Name = m.Name,

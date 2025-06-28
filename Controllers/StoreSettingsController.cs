@@ -29,8 +29,6 @@ public class StoreSettingsController : ControllerBase
     [HttpPost("Setup")]
     public async Task<IActionResult> SetupStore([FromForm] StoreSetupDto setupData)
     {
-        try
-        {
             // Validate the incoming data
             if (!ModelState.IsValid)
             {
@@ -46,12 +44,6 @@ public class StoreSettingsController : ControllerBase
             }
 
             return BadRequest(new { sucess = false, message = response.Error });
-
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { success = false, message = "Setup failed", error = ex.Message });
-        }
     }
 
     // Get General Store Settings
