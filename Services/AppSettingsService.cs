@@ -104,7 +104,7 @@ namespace EStore.Services
                     if(! await _dataContext.Currencies.AnyAsync())
                     {
                         var currencyName = Helper.GetCurrencyNameBySymbol(DIRECTORY, Helper.CURRENCIES_PATH);
-                        var currencyId = await _dataContext.InsertWithInt32IdentityAsync(new CurrencyEntity
+                        var currencyId = await _dataContext.InsertAsync(new CurrencyEntity
                         {
                             Symbol = model.Currency,
                             Name = currencyName,
@@ -443,49 +443,49 @@ namespace EStore.Services
         {
             try
             {
-            var currentSettings = await BuildSettings();
-            var isNew = currentSettings == null;
+                var currentSettings = await BuildSettings();
+                var isNew = currentSettings == null;
 
-            if (isNew)
-            {
-                currentSettings = new StoreSettingsEntity();
-            }
-            string? logoUrl = null;
-            string? faviconUrl = null;
+                if (isNew)
+                {
+                    currentSettings = new StoreSettingsEntity();
+                }
+                string? logoUrl = null;
+                string? faviconUrl = null;
 
-            if (dto.Logo != null)
-            {
-                _fileHandler.DeleteFile(currentSettings.LogoURL); // Delete Existing Image if any
-                var result = await _fileHandler.SaveFileAsync(dto.Logo, DIRECTORY, SUB_DIRECTORY);
-                logoUrl = result.Data as string;
-            }
+                if (dto.Logo != null)
+                {
+                    _fileHandler.DeleteFile(currentSettings.LogoURL); // Delete Existing Image if any
+                    var result = await _fileHandler.SaveFileAsync(dto.Logo, DIRECTORY, SUB_DIRECTORY);
+                    logoUrl = result.Data as string;
+                }
 
-            if (dto.Favicon != null)
-            {
-                _fileHandler.DeleteFile(currentSettings.FaviconURL); // Delete Existing Image if any
-                var result = await _fileHandler.SaveFileAsync(dto.Favicon, DIRECTORY, SUB_DIRECTORY);
-                faviconUrl = result.Data as string;
-            }
+                if (dto.Favicon != null)
+                {
+                    _fileHandler.DeleteFile(currentSettings.FaviconURL); // Delete Existing Image if any
+                    var result = await _fileHandler.SaveFileAsync(dto.Favicon, DIRECTORY, SUB_DIRECTORY);
+                    faviconUrl = result.Data as string;
+                }
 
-            currentSettings.URL = dto.URL;
-            currentSettings.SiteName = dto.SiteName;
-            currentSettings.MaintenanceMode = dto.MaintenanceMode;
-            currentSettings.LogoURL = logoUrl;
-            currentSettings.FaviconURL = faviconUrl;
-            currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;
+                currentSettings.URL = dto.URL;
+                currentSettings.SiteName = dto.SiteName;
+                currentSettings.MaintenanceMode = dto.MaintenanceMode;
+                currentSettings.LogoURL = logoUrl;
+                currentSettings.FaviconURL = faviconUrl;
+                currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;
 
-            currentSettings.LogoURL = currentSettings.URL + '/' + currentSettings.LogoURL;
-            currentSettings.FaviconURL = currentSettings.URL + '/' + currentSettings.FaviconURL;
+                currentSettings.LogoURL = currentSettings.URL + '/' + currentSettings.LogoURL;
+                currentSettings.FaviconURL = currentSettings.URL + '/' + currentSettings.FaviconURL;
 
-            if (isNew)
-            {
-                await _dataContext.InsertAsync(currentSettings);
-            }
-            else
-            {
-                await _dataContext.UpdateAsync(currentSettings);
-            }
-            return currentSettings;
+                if (isNew)
+                {
+                    await _dataContext.InsertAsync(currentSettings);
+                }
+                else
+                {
+                    await _dataContext.UpdateAsync(currentSettings);
+                }
+                return currentSettings;
             }
             catch (Exception ex)
             {

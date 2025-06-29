@@ -46,6 +46,7 @@ public static class ServiceExtensions
 
         services.AddScoped<Mapper>();
         services.AddScoped<FileHandler>();
+        services.AddTransient<CatalogSeedService>();
         services.AddTransient<MigrationExtension>(); 
         services.AddScoped<ILinkService,LinkService>();
         services.AddScoped<IFontService,FontService>();

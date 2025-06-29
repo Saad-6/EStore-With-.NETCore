@@ -16,6 +16,6 @@ public class FAQEntity : BaseEntity
     [Column(Name = "Answer"), NotNull]
     public string Answer { get; set; }
 
-    [Column(Name = "ProductId"), NotNull] 
+    [Column(Name = "ProductId"), Nullable] 
     public int ProductId { get; set; }
 }

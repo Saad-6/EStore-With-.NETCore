@@ -28,4 +28,7 @@ public class LinkEntity
     
     [Column(Name = "FooterDisplayOrder", CanBeNull = true)]
     public int FooterDisplayOrder { get; set; }
+    
+    [Column(Name = "IsActive")]
+    public bool IsActive { get; set; }
 }

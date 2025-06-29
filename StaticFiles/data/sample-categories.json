@@ -1,0 +1,72 @@
+[
+  {
+    "Name": "Fashion",
+    "Description": "Trendy apparel and accessories for all seasons.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1495121605193-b116b5b09b30"
+  },
+  {
+    "Name": "Electronics",
+    "Description": "Latest gadgets, smartphones, and devices.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1518770660439-4636190af475"
+  },
+  {
+    "Name": "Home & Living",
+    "Description": "Furniture and decor to elevate your space.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1505691938895-1758d7feb511"
+  },
+  {
+    "Name": "Beauty & Personal Care",
+    "Description": "Skincare, makeup, and grooming essentials.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1588776814546-ec7d0f0ed37b"
+  },
+  {
+    "Name": "Toys & Games",
+    "Description": "Fun and educational toys for all ages.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1611599536644-6b21dc98476c"
+  },
+  {
+    "Name": "Books",
+    "Description": "Fiction, non-fiction, and educational reads.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794"
+  },
+  {
+    "Name": "Groceries",
+    "Description": "Fresh produce and daily essentials delivered.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1586201375761-83865001e17b"
+  },
+  {
+    "Name": "Sports & Fitness",
+    "Description": "Gear, apparel, and equipment to keep you active.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b"
+  },
+  {
+    "Name": "Automotive",
+    "Description": "Parts, accessories, and car care essentials.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1542365887-85f5f1264f09"
+  },
+  {
+    "Name": "Health & Wellness",
+    "Description": "Supplements, medical devices, and wellness gear.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1559757175-5700dde67548"
+  },
+  {
+    "Name": "Pet Supplies",
+    "Description": "Toys, food, and accessories for pets.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1619983081563-d13c53d6e6a3"
+  },
+  {
+    "Name": "Jewelry",
+    "Description": "Fine and fashion jewelry for every occasion.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1617048652200-71657c5cf0c4"
+  },
+  {
+    "Name": "Watches",
+    "Description": "Smartwatches and timeless pieces for your wrist.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1536304993881-5175ee1c40a7"
+  },
+  {
+    "Name": "Furniture",
+    "Description": "Stylish and comfortable furniture for every room.",
+    "ThumbNailUrl": "https://images.unsplash.com/photo-1616627983566-931701370d17"
+  }
+]

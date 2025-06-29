@@ -1,4 +1,5 @@
-﻿using EStore.Data;
+﻿using System.Text.Json;
+using EStore.Data;
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
@@ -67,6 +68,42 @@ public class CategoryRepository : ICategoryRepository
             return false;
         }
     }
+    
+    public async Task<bool> SeedCategoriesFromJsonAsync(string jsonFilePath)
+    {
+        try
+        {
+            if (!File.Exists(jsonFilePath))
+                return false;
+
+            var json = await File.ReadAllTextAsync(jsonFilePath);
+            var categories = JsonSerializer.Deserialize<List<CategoryEntity>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            if (categories == null || !categories.Any())
+                return false;
+
+            foreach (var category in categories)
+            {
+                // Optional: Check for duplicates by Name if needed
+                var exists = await _dataContext.Categories.AnyAsync(c => c.Name == category.Name);
+                if (!exists)
+                {
+                    await _dataContext.InsertAsync(category);
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Seeding failed: {ex.Message}");
+            return false;
+        }
+    }
+
 
     public async Task<List<CategoryEntity>> GetAllCategoriesAsync()
     {

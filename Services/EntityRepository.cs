@@ -49,17 +49,45 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 
     public async Task<List<T>> GetAllAsync()
     {
-        return await _dbSet.ToListAsync();
+        try
+        {
+            var list = await _dbSet.ToListAsync();
+            return list ?? new List<T>(); ;
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            throw new Exception(ex.Message, ex);
+        }
+         
     }
     public async Task<List<T>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
     {
-        int index = (pageNumber - 1) * pageSize;
-        return await _dbContext.GetTable<T>().Skip(index).Take(pageSize).ToListAsync();
+        try
+        {
+            int index = (pageNumber - 1) * pageSize;
+            var list = await _dbContext.GetTable<T>().Skip(index).Take(pageSize).ToListAsync();
+            return list ?? new List<T>();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            throw new Exception(ex.Message, ex);
+        }
     }
 
     public async Task<T> GetById(int id)
     {
-        return await _dbSet.FirstOrDefaultAsync(e => e.Id == id);
+        try
+        {
+            return await _dbSet.FirstOrDefaultAsync(e => e.Id == id);
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            throw new Exception(ex.Message, ex);
+        }
+        
     }
 
     public async Task<Response> SaveAsync(T entity)
@@ -68,19 +96,27 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         try
         {
             await _dbContext.InsertAsync(entity);
+            return new Response { Success = true };
         }
         catch (Exception ex)
         {
             await _logger.LogAsync(ex.Message);
             return new Response { Error = ex.Message, Success = false };
-
         }
-        return new Response { Success = true };
+        
     }
 
     public async Task<int> SaveAndGetIdAsync(T entity)
     {
-        return await _dbContext.InsertWithInt32IdentityAsync(entity);
+        try
+        {
+            return await _dbContext.InsertWithInt32IdentityAsync(entity);
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            throw new Exception(ex.Message, ex);
+        }
     }
 
     public async Task<Response> UpdateAsync(T entity)
@@ -88,18 +124,25 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         try
         {
             await _dbContext.UpdateAsync(entity);
+            return new Response { Success = true };
         }
         catch (Exception ex)
         {
             await _logger.LogAsync(ex.Message);
             return new Response { Error = ex.Message, Success = false };
-
         }
-        return new Response { Success = true };
     }
 
     public async Task<T> FirstOrDefaultAsync()
     {
-       return await _dbSet.FirstOrDefaultAsync();
+        try
+        {
+            return await _dbSet.FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            throw new Exception(ex.Message, ex);
+        }
     }
 }

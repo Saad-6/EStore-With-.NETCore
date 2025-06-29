@@ -8,5 +8,6 @@ public interface ICategoryRepository
     Task<List<CategoryEntity>> GetCategoriesByName(string query);
     Task<bool> DeleteCategory(int id);
     Task<CategoryEntity> GetCategoryById(int id);
+    Task<bool> SeedCategoriesFromJsonAsync(string jsonFilePath);
     Task<List<CategoryEntity>> GetAllCategoriesAsync();
 }

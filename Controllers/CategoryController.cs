@@ -29,7 +29,7 @@ public class CategoryController : ControllerBase
         var categories = await _categoryRepository.GetAllCategoriesAsync();
         return Ok(categories);
     }
-
+    
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> AddCategory([FromForm] Category category)

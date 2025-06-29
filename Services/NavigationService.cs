@@ -59,8 +59,7 @@ public class NavigationService : INavigationService
         }
         else
         {
-            var navigationId = await _staticIds.GetNavigationIdAsync();
-            links = await _context.Links.Where(m=>m.NavigationId == navigationId).ToListAsync();
+            links = await _context.Links.Where(m=>m.NavigationId == navigation.Id).ToListAsync();
         }
         return new NavigationDTO
         {

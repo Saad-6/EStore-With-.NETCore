@@ -49,10 +49,6 @@ namespace EStore.Services
     using var command = new SqlCommand(cmdText, connection);
     command.ExecuteNonQuery();
 }
-
-
-
-
         public void RunMigrations()
         {
             using (var scope = _serviceProvider.CreateScope())

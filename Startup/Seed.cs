@@ -1,10 +1,13 @@
 ﻿using EStore.Interfaces;
+using EStore.Services;
 using Microsoft.AspNetCore.Components.Routing;
 
 namespace EStore.Startup;
 
 public class Seed
 {
+    private const string DIRECTORY = "StaticFiles";
+    private const string SUB_DIRECTORY = "data/sample-products.json";
     public static async Task SeedData(IServiceProvider serviceProvider)
     {
         using (var scope = serviceProvider.CreateScope())
@@ -17,7 +20,7 @@ public class Seed
             var authService = scope.ServiceProvider.GetRequiredService<IAuthRepository>();
             var layoutService = scope.ServiceProvider.GetRequiredService<ILayoutRepository>();
             var topStripService = scope.ServiceProvider.GetRequiredService<IStripService>();
-
+            var catalogSeedService = scope.ServiceProvider.GetRequiredService<CatalogSeedService>();
             // Seed all supported links (home/products/blog/faq...)
             await linkService.SeedLinksAsync();
             
@@ -38,8 +41,14 @@ public class Seed
             
             // Seed Top Strip
             await topStripService.SeedTopStrip();
-
+            
+            var path = DIRECTORY + "/" + SUB_DIRECTORY;
+            // Seed Categories and Products
+            await catalogSeedService.SeedProductsAndCategoriesFromJsonAsync(path);
+            
         }
+
+  
     }
 
 }

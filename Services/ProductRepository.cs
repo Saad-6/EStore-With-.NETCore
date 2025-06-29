@@ -161,7 +161,8 @@ public class ProductRepository : IProductRepository
                     select new SimpleProductDTO
                     {
                         Id = product.Id,
-                        ImageUrl = image != null ? _appSettingsService.BaseUrl+"/"+ image.Url : null, // Handle null cases
+                        ImageUrl = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase) 
+                            ? image.Url :  $"{_appSettingsService.BaseUrl}/{image.Url}",
                         Name = product.Name,
                         Slug = product.Slug,
                         Price = product.Price,

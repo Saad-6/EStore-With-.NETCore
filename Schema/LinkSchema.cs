@@ -21,7 +21,8 @@ public class LinkSchema : Migration
             .WithColumn(nameof(LinkEntity.NavigationId)).AsInt32().Nullable()
             .WithColumn(nameof(LinkEntity.FooterId)).AsInt32().Nullable()
             .WithColumn(nameof(LinkEntity.NavigationDisplayOrder)).AsInt32().Nullable()
-            .WithColumn(nameof(LinkEntity.FooterDisplayOrder)).AsInt32().Nullable();
+            .WithColumn(nameof(LinkEntity.FooterDisplayOrder)).AsInt32().Nullable()
+            .WithColumn(nameof(LinkEntity.IsActive)).AsBoolean().Nullable();
 
     }
 }

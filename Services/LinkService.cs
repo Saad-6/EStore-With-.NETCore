@@ -53,18 +53,18 @@ public class LinkService : ILinkService
             {
                 var linksToBeSeeded = new List<LinkEntity>()
                 {
-                new LinkEntity{NavigationDisplayOrder = 1,  FooterDisplayOrder = 12, Type = nameof(LinkType.universal).ToLower(),  Name = "Home",Url = "/"},
-                new LinkEntity{NavigationDisplayOrder = 2,  FooterDisplayOrder = 11, Type = nameof(LinkType.universal).ToLower(),  Name = "About",Url = "/about"},
-                new LinkEntity{NavigationDisplayOrder = 3,  FooterDisplayOrder = 10, Type = nameof(LinkType.universal).ToLower(),  Name = "Products",Url = "/products"},
-                new LinkEntity{NavigationDisplayOrder = 4,  FooterDisplayOrder = 9, Type = nameof(LinkType.universal).ToLower(),  Name = "Categories",Url = "/categories"},
-                new LinkEntity{NavigationDisplayOrder = 5,  FooterDisplayOrder = 8, Type = nameof(LinkType.universal).ToLower(),  Name = "Deals",Url = "/deals"},
-                new LinkEntity{NavigationDisplayOrder = 6,  FooterDisplayOrder = 7, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Profile",Url = "/profile"},
-                new LinkEntity{NavigationDisplayOrder = 7,  FooterDisplayOrder = 6, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Contact",Url = "/contact"},
-                new LinkEntity{NavigationDisplayOrder = 8,  FooterDisplayOrder = 5, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Frequently Asked Questions",Url = "/faq"},
-                new LinkEntity{NavigationDisplayOrder = 9,  FooterDisplayOrder = 4, Type = nameof(LinkType.navigation).ToLower(),  Name = "Cart",Url = "/cart"},
-                new LinkEntity{NavigationDisplayOrder = 10, FooterDisplayOrder = 3,  Type = nameof(LinkType.universal).ToLower(),  Name = "Blog",Url = "/news"},
-                new LinkEntity{NavigationDisplayOrder = 11, FooterDisplayOrder = 2,  Type = nameof(LinkType.quick_access).ToLower(),  Name = "Terms & Conditions",Url = "/termsandconditions"},
-                new LinkEntity{NavigationDisplayOrder = 12, FooterDisplayOrder = 1,  Type = nameof(LinkType.admin).ToLower(),  Name = "Maintenance Page",Url = "/maintenance"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 1,  FooterDisplayOrder = 12, Type = nameof(LinkType.universal).ToLower(),  Name = "Home",Url = "/"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 2,  FooterDisplayOrder = 11, Type = nameof(LinkType.universal).ToLower(),  Name = "About",Url = "/about"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 3,  FooterDisplayOrder = 10, Type = nameof(LinkType.universal).ToLower(),  Name = "Products",Url = "/products"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 4,  FooterDisplayOrder = 9, Type = nameof(LinkType.universal).ToLower(),  Name = "Categories",Url = "/categories"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 5,  FooterDisplayOrder = 8, Type = nameof(LinkType.universal).ToLower(),  Name = "Deals",Url = "/deals"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 6,  FooterDisplayOrder = 7, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Profile",Url = "/profile"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 7,  FooterDisplayOrder = 6, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Contact",Url = "/contact"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 8,  FooterDisplayOrder = 5, Type = nameof(LinkType.customer_service).ToLower(),  Name = "Frequently Asked Questions",Url = "/faq"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 9,  FooterDisplayOrder = 4, Type = nameof(LinkType.navigation).ToLower(),  Name = "Cart",Url = "/cart"},
+                new LinkEntity{IsActive = false, NavigationDisplayOrder = 10, FooterDisplayOrder = 3,  Type = nameof(LinkType.universal).ToLower(),  Name = "Blog",Url = "/news"},
+                new LinkEntity{IsActive = false, NavigationDisplayOrder = 11, FooterDisplayOrder = 2,  Type = nameof(LinkType.quick_access).ToLower(),  Name = "Terms & Conditions",Url = "/termsandconditions"},
+                new LinkEntity{IsActive = true, NavigationDisplayOrder = 12, FooterDisplayOrder = 1,  Type = nameof(LinkType.admin).ToLower(),  Name = "Maintenance Page",Url = "/maintenance"},
                 };
 
             await _context.BulkCopyAsync(linksToBeSeeded);

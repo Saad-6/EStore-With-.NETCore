@@ -63,7 +63,7 @@ public class BaseLayoutController : ControllerBase
         var font = await _fontService.GetActiveFontAsync();
         if (font == null)
         {
-            return NotFound("No active font found");
+            return Ok();
         }
 
         return Ok(font);
