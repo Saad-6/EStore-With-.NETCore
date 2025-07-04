@@ -4,5 +4,7 @@ namespace EStore.DTOs;
 
 public class DeliveryDTO
 {
-    public List<StateEntity>? States { get; set; }
+    public int StandardDays { get; set; }
+    public decimal StandardFee {get; set;}
+    //public List<StateEntity>? States { get; set; }
 }

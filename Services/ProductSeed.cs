@@ -153,7 +153,7 @@ namespace EStore.Services
                         {
                             Url = imageData.Url,
                             AltText = imageData.AltText,
-                            ProductId = product.Id
+                            ProductId = productId
                         };
                         listImage.Add(image);
                     }
@@ -186,7 +186,7 @@ namespace EStore.Services
                                 SKU = optionData.Sku,
                                 VariantEntityId = variantId
                             };
-                            await _context.InsertWithInt32IdentityAsync(variantOption);
+                            variantOptionId = await _context.InsertWithInt32IdentityAsync(variantOption);
 
                             // Add variant option images
                             if (optionData.Images != null)
@@ -197,7 +197,7 @@ namespace EStore.Services
                                     {
                                         Url = imageData.Url,
                                         AltText = imageData.AltText,
-                                        ProductId = product.Id,
+                                        ProductId = productId,
                                         VariantOptionsEntityId = variantOptionId
                                     };
                                     await _context.InsertAsync(variantImage);

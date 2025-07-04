@@ -15,6 +15,9 @@ public class DeliverySettingsSchema : Migration
     public override void Up()
     {
         Create.Table(nameof(DeliveryEntity))
-            .WithColumn(nameof(DeliveryEntity.Id)).AsInt32().PrimaryKey().Identity();
+            .WithColumn(nameof(DeliveryEntity.Id)).AsInt32().PrimaryKey().Identity()
+            .WithColumn(nameof(DeliveryEntity.StandardDeliveryFee)).AsDecimal().Nullable()
+            .WithColumn(nameof(DeliveryEntity.StandardDeliveryTime)).AsInt32().Nullable()
+            ;
     }
 }

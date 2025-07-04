@@ -105,10 +105,15 @@ public class ProductRepository : IProductRepository
         }
     }
 
-    public async Task<List<Product>> GetAllAsync()
+    public async Task<List<Product>> GetAllAsync(
+        int page = 1,
+        int size = 10,
+        string category = "all,",
+        decimal? startPrice = null,
+        decimal? endPrice = null)
     {
        
-        return await GetProductQuery().ToListAsync();
+        return await GetProductQueryPaged(page, size, category, startPrice, endPrice).ToListAsync();
     }
 
     public async Task<Product> GetProductBySku(string sku)
@@ -118,15 +123,18 @@ public class ProductRepository : IProductRepository
 
     public async Task<Product> GetProductBySlug(string slug)
     {
-        return await GetProductQuery().FirstOrDefaultAsync(m => m.Slug == slug);
+        var query = GetProductQuery().Where(m => m.Slug == slug);
+        Console.WriteLine(query.ToString());
+        return await query.FirstOrDefaultAsync();
+
     }
 
-    public async Task<List<Product>> GetProductsByCategoryId(int id)
+    public async Task<List<Product>> GetProductsByCategoryId(int id, int page = 1, int size = 10)
     {
-        return await GetProductQuery().Where(m => m.Category.Id == id).ToListAsync();
+        return await GetProductQueryPaged(page ,size).Where(m => m.Category.Id == id).ToListAsync();
     }
 
-    public Task<List<Product>> GetProductsByCategoryName(string name)
+    public Task<List<Product>> GetProductsByCategoryName(string name, int page = 1, int size = 10)
     {
         throw new NotImplementedException();
     }
@@ -136,14 +144,14 @@ public class ProductRepository : IProductRepository
         throw new NotImplementedException();
     }
 
-    public Task<List<Product>> GetProductsByName(string name)
+    public async Task<List<Product>> GetProductsByName(string name, int page = 1, int size = 10)
     {
-        throw new NotImplementedException();
+        return  await GetProductQueryPaged(page,size).Where(m => m.Name.Contains(name)).ToListAsync();
     }
 
     public async Task<List<Product>> GetRandomProducts(int count = 3)
     {
-        return await GetProductQuery()
+        return await GetProductQueryPaged(size: count)
      .ToListAsync();
     }
   
@@ -152,8 +160,10 @@ public class ProductRepository : IProductRepository
         throw new NotImplementedException();
     }
 
-    public async Task<List<SimpleProductDTO>> GetProductDTOs()
+    public async Task<List<SimpleProductDTO>> GetProductDTOs(int page = 1, int size = 10)
     {
+        int index = (page - 1) * size;
+        
         var query = from product in _dbContext.Products
                     join image in _dbContext.ProductImages
                     on product.PrimaryImageId equals image.Id into imageJoin
@@ -170,7 +180,7 @@ public class ProductRepository : IProductRepository
                         CategoryName = _dbContext.Categories.FirstOrDefault(m=>m.Id == product.CategoryId).Name ?? "No Category Found"
                     };
 
-        return await query.ToListAsync();
+        return await query.Skip(index).Take(size).ToListAsync();
     }
 
     public async Task<Product> GetProductById(int id)
@@ -178,116 +188,132 @@ public class ProductRepository : IProductRepository
         return await GetProductQuery().FirstOrDefaultAsync(m => m.Id == id);
     }
 
-    private IQueryable<Product> GetProductQuery()
-    {
-  
-        return from product in _dbContext.Products
-               join category in _dbContext.Categories
-               on product.CategoryId equals category.Id
-               join seo in _dbContext.SEOs
-               on product.SEOId equals seo.Id into seoJoin
-               from seo in seoJoin.DefaultIfEmpty()  // Left join to include products without SEO
-               join image in _dbContext.ProductImages
-               on product.PrimaryImageId equals image.Id into imageJoin
-               from image in imageJoin.DefaultIfEmpty()  // Left join to include products without image
-               join discount in _dbContext.Discounts
-               on product.DiscountId equals discount.Id into discountJoin
-               from discount in discountJoin.DefaultIfEmpty()  // Left join to include products without discount
-               select new Product
-               {
-                   Id = product.Id,
-                   Name = product.Name,
-                   Description = product.Description,
-                   Price = product.Price,
-                   SKU = product.SKU,
-                   Stock = product.Stock,
-                   Brand = product.Brand,
-                   Slug = product.Slug,
-                   IsActive = product.IsActive,
-                   Category = new Category
-                   {
-                       Id = category.Id,
-                       Name = category.Name,
-                       //Description = category.Description,
-                       //ThumbNailUrl = category.ThumbNailUrl
-                   },
-                   SEO = seo == null ? null : new SEO
-                   {
-                       Id = seo.Id,
-                       MetaTitle = seo.MetaTitle,
-                       MetaDescription = seo.MetaDescription,
-                       MetaKeywords = seo.MetaKeywords,
-                       CanonicalUrl = seo.CanonicalUrl
-                   },
-                   Images = _dbContext.ProductImages
-                   .Where(pi => pi.ProductId == product.Id ) 
-                   .Select(pi => new ProductImage
-                   {
-                       Id = pi.Id,
-                       Url = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                       ? pi.Url
-                       : $"{_appSettingsService.BaseUrl}/{pi.Url}",
-                       AltText = pi.AltText
-                   })
-                   .ToList(),
-                   PrimaryImage = image == null ? null : new ProductImage
-                   {
-                       Id = image.Id,
-                       Url = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                       ? image.Url
-                       : $"{_appSettingsService.BaseUrl}/{image.Url}",
-                       AltText = image.AltText
-                   },
-                   
-                   Discount = discount == null ? null : new Discount
-                   {
-                       Id = discount.Id,
-                       DiscountPrice = discount.DiscountPrice,
-                       DiscountStartDate = discount.DiscountStartDate,
-                       DiscountEndDate = discount.DiscountEndDate
-                   },
-                   Variants = _dbContext.Variants
-               .Where(v => v.ProductId == product.Id)
-               .Select(v => new Variant
-               {
-                   Id = v.Id,
-                   Name = v.Name,
-                   DisplayType = v.DisplayType,
-                   Options = _dbContext.VariantOptions
-                       .Where(vo => vo.VariantEntityId == v.Id)
-                       .Select(vo => new VariantOption
-                       {
-                           Id = vo.Id,
-                           Value = vo.Value,
-                           PriceAdjustment = vo.PriceAdjustment,
-                           Stock = vo.Stock,
-                           SKU = vo.SKU,
-                           OptionImages = _dbContext.ProductImages
-                               .Where(pi => pi.VariantOptionsEntityId == vo.Id)
-                               .Select(oi => new ProductImage
-                               {
-                                   AltText = oi.AltText,
-                                   Id = oi.Id,
-                                   Url = oi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                                   ? oi.Url
-                                   : $"{_appSettingsService.BaseUrl}/{oi.Url}",
+private IQueryable<Product> GetProductQuery(string categoryFilter = "all", decimal? startPrice = null , decimal? endPrice = null)
+{
+    var query = from product in _dbContext.Products
+            join category in _dbContext.Categories on product.CategoryId equals category.Id
+            join seo in _dbContext.SEOs on product.SEOId equals seo.Id into seoJoin
+            from seo in seoJoin.DefaultIfEmpty()
+            join image in _dbContext.ProductImages on product.PrimaryImageId equals image.Id into imageJoin
+            from image in imageJoin.DefaultIfEmpty()
+            join discount in _dbContext.Discounts on product.DiscountId equals discount.Id into discountJoin
+            from discount in discountJoin.DefaultIfEmpty()
+            select new Product
+            {
+                Id = product.Id,
+                Name = product.Name,
+                Description = product.Description,
+                Price = product.Price,
+                SKU = product.SKU,
+                Stock = product.Stock,
+                Brand = product.Brand,
+                Slug = product.Slug,
+                IsActive = product.IsActive,
+                Category = new Category
+                {
+                    Id = category.Id,
+                    Name = category.Name,
+                },
+                SEO = seo == null ? null : new SEO
+                {
+                    Id = seo.Id,
+                    MetaTitle = seo.MetaTitle,
+                    MetaDescription = seo.MetaDescription,
+                    MetaKeywords = seo.MetaKeywords,
+                    CanonicalUrl = seo.CanonicalUrl
+                },
+                Images = _dbContext.ProductImages
+                    .Where(pi => pi.ProductId == product.Id)
+                    .Select(pi => new ProductImage
+                    {
+                        Id = pi.Id,
+                        Url = pi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
+                            ? pi.Url
+                            : $"{_appSettingsService.BaseUrl}/{pi.Url}",
+                        AltText = pi.AltText
+                    })
+                    .ToList(),
+                PrimaryImage = image == null ? null : new ProductImage
+                {
+                    Id = image.Id,
+                    Url = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
+                        ? image.Url
+                        : $"{_appSettingsService.BaseUrl}/{image.Url}",
+                    AltText = image.AltText
+                },
+                Discount = discount == null ? null : new Discount
+                {
+                    Id = discount.Id,
+                    DiscountPrice = discount.DiscountPrice,
+                    DiscountStartDate = discount.DiscountStartDate,
+                    DiscountEndDate = discount.DiscountEndDate
+                },
+                Variants = _dbContext.Variants
+                    .Where(v => v.ProductId == product.Id)
+                    .Select(v => new Variant
+                    {
+                        Id = v.Id,
+                        Name = v.Name,
+                        DisplayType = v.DisplayType,
+                        Options = _dbContext.VariantOptions
+                            .Where(vo => vo.VariantEntityId == v.Id)
+                            .Select(vo => new VariantOption
+                            {
+                                Id = vo.Id,
+                                Value = vo.Value,
+                                PriceAdjustment = vo.PriceAdjustment,
+                                Stock = vo.Stock,
+                                SKU = vo.SKU,
+                                OptionImages = _dbContext.ProductImages
+                                    .Where(pi => pi.VariantOptionsEntityId == vo.Id)
+                                    .Select(oi => new ProductImage
+                                    {
+                                        AltText = oi.AltText,
+                                        Id = oi.Id,
+                                        Url = oi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
+                                            ? oi.Url
+                                            : $"{_appSettingsService.BaseUrl}/{oi.Url}",
+                                    })
+                                    .ToList()
+                            })
+                            .ToList()
+                    })
+                    .ToList(),
+                Reviews = _dbContext.Reviews
+                    .Where(m => m.ProductId == product.Id)
+                    .Select(n => new Review
+                    {
+                        Comment = n.Comment,
+                        Stars = n.Stars,
+                        PostedAt = n.CreatedAt,
+                        GivenBy = _dbContext.Users.FirstOrDefault(b => b.Id.ToString() == n.UserId).UserName
+                    })
+                    .ToList()
+            };
+       if (!string.IsNullOrWhiteSpace(categoryFilter) && categoryFilter.ToLower() != "all")
+        {
+            query = query.Where(p => p.Category.Name.ToLower() == categoryFilter.ToLower());
+        }
 
-                               })
-                               .ToList()
-                       })
-                       .ToList()
-               })
-               .ToList(),
-                      Reviews = _dbContext.Reviews.Where(m => m.ProductId == product.Id).Select(n => new Review
-                      {
-                          Comment = n.Comment,
-                          Stars = n.Stars,
-                          PostedAt = n.CreatedAt,
-                          GivenBy = _dbContext.Users.FirstOrDefault(b => b.Id.ToString() == n.UserId).UserName
-                      }).ToList()
-               };
-    }
+        if (startPrice != null)
+        {
+            query = query.Where(p=> p.Price >= startPrice);  
+        }
 
+        if (endPrice != null)
+        {
+            query = query.Where(p => p.Price <= endPrice);
+        }
+        return query;
+}
+
+private IQueryable<Product> GetProductQueryPaged(
+    int page = 1,
+    int size = 10,
+    string category = "all",
+    decimal? startPrice = null,
+    decimal? endPrice = null)
+    => GetProductQuery(category, startPrice, endPrice).Skip((page - 1) * size).Take(size);
     public async Task<Response> SaveAsync(ProductAPI product)
     {
         ProductEntity productEntity;
@@ -489,13 +515,12 @@ public class ProductRepository : IProductRepository
             // New Variant
             else
             {
-
-            variantId = await _dbContext.InsertWithInt32IdentityAsync(new VariantEntity
-            {
-                Name = variant.Name,
-                DisplayType = variant.DisplayType,
-                ProductId = productId
-            });
+                variantId = await _dbContext.InsertWithInt32IdentityAsync(new VariantEntity
+                {
+                    Name = variant.Name,
+                    DisplayType = variant.DisplayType,
+                    ProductId = productId
+                });
             }
 
             // Add Variant Options
@@ -505,54 +530,55 @@ public class ProductRepository : IProductRepository
                 {
                     int optionId;
                     var optiondImageIdsToKeepString = option?.ExistingOptionImageIds?.FirstOrDefault()?.Split(',')
-                    .Select(url => url.Trim('"'))
-                    .Select(url => TrimUrl(url))
-                    .ToList() ?? new List<string>();
+                        .Select(url => url.Trim('"'))
+                        .Select(url => TrimUrl(url))
+                        .ToList() ?? new List<string>();
 
                     var optiondImageIdsToKeep = ParseInt(optiondImageIdsToKeepString);
 
 
-
                     // Optioon already exists
-                    if(option?.Id != 0)
+                    if (option?.Id != 0)
                     {
                         optionId = option.Id;
 
-                        var existingOption = _dbContext.VariantOptions.FirstOrDefault(m => m.Id == option.Id) ?? new VariantOptionEntity();
-                       
+                        var existingOption = _dbContext.VariantOptions.FirstOrDefault(m => m.Id == option.Id) ??
+                                             new VariantOptionEntity();
+
                         existingOption.SKU = option.SKU;
                         existingOption.PriceAdjustment = option.PriceAdjustment;
                         existingOption.Stock = option.Stock;
                         existingOption.Value = option.Value;
                         await _dbContext.UpdateAsync(existingOption);
-
                     }
                     // Option is new
                     else
                     {
-                    optionId = await _dbContext.InsertWithInt32IdentityAsync(new VariantOptionEntity
-                    {
-                        Value = option.Value,
-                        PriceAdjustment = option.PriceAdjustment,
-                        SKU = option.SKU,
-                        Stock = option.Stock,
-                        VariantEntityId = variantId
-                    });
-
+                        optionId = await _dbContext.InsertWithInt32IdentityAsync(new VariantOptionEntity
+                        {
+                            Value = option.Value,
+                            PriceAdjustment = option.PriceAdjustment,
+                            SKU = option.SKU,
+                            Stock = option.Stock,
+                            VariantEntityId = variantId
+                        });
                     }
-                    await _dbContext.ProductImages.Where(m => m.VariantOptionsEntityId == optionId && !optiondImageIdsToKeep.Contains(m.Id)).DeleteAsync();
+
+                    await _dbContext.ProductImages
+                        .Where(m => m.VariantOptionsEntityId == optionId && !optiondImageIdsToKeep.Contains(m.Id))
+                        .DeleteAsync();
                     if (option.NewOptionImages != null && option.NewOptionImages.Any())
                     {
                         var listOfImages = new List<ProductImageEntity>();
                         foreach (var optionImage in option.NewOptionImages)
                         {
-
                             response = await _fileHandler.SaveFileAsync(optionImage, DIRECTORY, SUB_DIRECTORY);
                             if (!response.Success)
                             {
                                 await _logger.LogAsync(response.Error);
                                 return response;
                             }
+
                             var imagePath = (string)response.Data;
                             var imageEntity = new ProductImageEntity
                             {
@@ -561,12 +587,11 @@ public class ProductRepository : IProductRepository
                                 VariantOptionsEntityId = optionId
                             };
                             listOfImages.Add(imageEntity);
-
                         }
+
                         // Perform bulk copy
                         await _dbContext.BulkCopyAsync(listOfImages);
                     }
-
                 }
             }
         }

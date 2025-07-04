@@ -21,9 +21,14 @@ public class ProductController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetProducts()
+    public async Task<IActionResult> GetProducts(
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 10,
+        [FromQuery] string category = "all",
+        [FromQuery] decimal? startPrice = null,
+        [FromQuery] decimal? endPrice = null)
     {
-        var products = await _productRepository.GetAllAsync();
+        var products = await _productRepository.GetAllAsync(page,size,category, startPrice, endPrice);
         return Ok(products);
     }
     [HttpGet("simple")]
@@ -47,6 +52,7 @@ public class ProductController : ControllerBase
     [HttpGet("{slug}")]
     public async Task<IActionResult> GetProductBySlug(string slug)
     {
+        Console.WriteLine($"HIT at {DateTime.Now}");
         var products = await _productRepository.GetProductBySlug(slug);
         return Ok(products);
     }

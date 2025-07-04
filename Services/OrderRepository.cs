@@ -15,12 +15,14 @@ public class OrderRepository : IOrderRepository
 {
     private readonly AltDataContext _dataContext;
     private readonly IEmailService _emailService;
+    private readonly IAppSettingsService _appSettings;
     private readonly ILogRepository _logger;
-    public OrderRepository(AltDataContext dataContext, ILogRepository logger, IEmailService emailService)
+    public OrderRepository(AltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings)
     {
         _dataContext = dataContext;
         _logger = logger;
         _emailService = emailService;
+        _appSettings = appSettings;
     }
     public async Task<Response> CreateOrderAsync(OrderCreateDto orderDto)
     {
@@ -95,7 +97,7 @@ public class OrderRepository : IOrderRepository
                     return response;
                 }
                 product.Stock = product.Stock - ci.Quantity;
-                _dataContext.Update(product);
+                await _dataContext.UpdateAsync(product);
 
                 // Process selected variants if any (ci.SelectedVariants is assumed to be a Dictionary<int, int>
                 if (ci.SelectedVariants != null)
@@ -123,7 +125,8 @@ public class OrderRepository : IOrderRepository
             response.Success = true;
             response.Data = orderEntity;
             var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id.ToString() == orderDto.UserId);
-            if(user != null)
+            var settings = await _appSettings.GetGeneralSettingsAsync();
+            if(user != null && settings.IsEmailSetupComplete)
             {
                 var order = (await GetOrderByParamsAsync(orderEntity.Id)).FirstOrDefault();
                 await _emailService.SendOrderConfirmationAsync(user.Email,order);

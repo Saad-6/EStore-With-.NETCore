@@ -152,11 +152,17 @@ public class StoreSettingsController : ControllerBase
     // Get currently activated currency
    
     [HttpGet("Currency/active")]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetActiveCurrency()
     {
         var currency = await _appSettingsService.GetCurrencySettingsAsync();
 
+        return Ok(currency);
+    }
+    [HttpGet("Delivery/Settings")]
+    public async Task<IActionResult> GetDeliverySettings()
+    {
+        var currency = await _appSettingsService.GetDeliverySettingsAsync();
+    
         return Ok(currency);
     }
 

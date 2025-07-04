@@ -103,39 +103,35 @@ namespace EStore.Services
                     // Handle Currency
                     if(! await _dataContext.Currencies.AnyAsync())
                     {
-                        var currencyName = Helper.GetCurrencyNameBySymbol(DIRECTORY, Helper.CURRENCIES_PATH);
-                        var currencyId = await _dataContext.InsertAsync(new CurrencyEntity
+                        var currencyName = Helper.GetCurrencyNameBySymbol(model.Currency, Helper.CURRENCIES_PATH);
+                        Console.WriteLine("Before insert:");
+                        Console.WriteLine($"Currency: {model.Currency}");
+                        Console.WriteLine($"CurrencyName: {currencyName}");
+                        Console.WriteLine($"LeftOriented: {model.CurrencyLeftOriented}");
+
+                        var currencyId = await _dataContext.InsertWithInt32IdentityAsync(new CurrencyEntity
                         {
                             Symbol = model.Currency,
                             Name = currencyName,
                             LeftOriented = model.CurrencyLeftOriented
                         });
+
+                        Console.WriteLine($"Inserted currencyId: {currencyId}");
+
+                        var currency = await _dataContext.Currencies.FirstOrDefaultAsync(x => x.Id == currencyId);
+                        Console.WriteLine($"Fetched currency back: {currency?.Name}");
+
                         settings.CurrencyEntityId = currencyId;
                     }
 
                     // Handle Delivery
                     var deliverySettings = await _dataContext.DeliverySettings.FirstOrDefaultAsync();
-                    var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
-                    settings.DeliveryEntiyId = deliverySettings?.Id ?? 0;
-
-                    var states = await _dataContext.States
-                               .LoadWith(m => m.Cities)
-                               .ThenLoad(n => n.Regions)
-                               .Where(m => m.DeliveryEntityId == deliverySettingsId)
-                               .ToListAsync();
-                    states.ForEach(state =>
-                    {
-                        state.DeliveryFeeAdjustment = model.StandardDeliveryFee;
-                        state?.Cities?.ForEach(city =>
-                        {
-                            city.DeliveryFeeAdjustment = model.StandardDeliveryFee;
-                        });
-                    });
-
-                    await UpdateDeliverySettingsAsync(new DeliveryDTO { States = states });
-
+                    deliverySettings.StandardDeliveryFee = (decimal)model.StandardDeliveryFee;
+                    deliverySettings.StandardDeliveryTime = model.StandardDeliveryDays;
+                    await _dataContext.UpdateAsync(deliverySettings);
                     // Handle Email
-                    if (Helper.IsNotNullOrEmptyListOfString(model.EmailAddress, model.EmailPassword, model.EmailServer))
+                    var emailDataNotNull = Helper.IsNotNullOrEmptyListOfString(model.EmailAddress, model.EmailPassword, model.EmailServer);
+                    if (emailDataNotNull)
                     {
                         var emailConfiguration = new EmailConfigurationEntity
                         {
@@ -272,47 +268,6 @@ namespace EStore.Services
             {
                 try
                 {
-                    var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
-                    // Get existing states from DB (including cities and regions)
-                    var existingStates = await _dataContext.States
-                        .LoadWith(s => s.Cities)
-                        .ThenLoad(c => c.Regions)
-                        .Where(s => s.DeliveryEntityId == deliverySettingsId)
-                        .ToListAsync();
-
-                   // Separate Ids
-                   var existingStateIds = existingStates.Select(state => state.Id).ToList();
-                   var existingCitiesId = existingStates.SelectMany(state => state.Cities).Select(city => city.Id).ToList();
-                   var existingRegionsId = existingStates.SelectMany(state => state.Cities).SelectMany(city => city.Regions).Select(region => region.Id).ToList();
-
-                   // Delete  all on the basis of those Ids
-                   await _dataContext.Regions.Where(entity => existingRegionsId.Contains(entity.Id)).DeleteAsync();
-                   await _dataContext.Cities.Where(entity => existingCitiesId.Contains(entity.Id)).DeleteAsync();
-                   await _dataContext.States.Where(entity => existingStateIds.Contains(entity.Id)).DeleteAsync();
-
-                   
-                    // Insert 
-                    foreach (var state in dto.States)
-                    {
-                        state.DeliveryEntityId = deliverySettingsId;
-                        var stateId = await _dataContext.InsertWithInt32IdentityAsync(state);
-
-                        foreach(var city in state.Cities)
-                        {
-                            city.StateId = stateId;
-                            var cityId = await _dataContext.InsertWithInt32IdentityAsync(city);
-                            var regions = city.Regions;
-
-                            if(regions?.Count > 0)
-                            {
-                                regions.ForEach(region => region.CityId = cityId);
-                                await _dataContext.BulkCopyAsync(regions);
-
-                            }
-
-                        }
-                    }
-
                     await transaction.CommitAsync();
                     return new Response { Success = true, Error = "Delivery settings updated successfully." };
                 }
@@ -332,35 +287,11 @@ namespace EStore.Services
             try
             {
                 var deliverySettingsId = await _staticIds.GetDeliverySettingsIdAsync();
-                // Load all states, cities, and regions from the database
-                var states = await _dataContext.States
-                                               .LoadWith(m => m.Cities)
-                                               .ThenLoad(n => n.Regions)
-                                               .Where(m => m.DeliveryEntityId == deliverySettingsId)
-                                               .ToListAsync();
-
-                // Map the fetched data into DeliveryDTO
-                var deliveryDTO = new DeliveryDTO
+                var deliverySettings = await  _dataContext.DeliverySettings.FirstOrDefaultAsync(m=> m.Id == deliverySettingsId);
+                var deliveryDTO = new DeliveryDTO()
                 {
-                    States = states.Select(state => new StateEntity
-                    {
-                        Id = state.Id,
-                        Name = state.Name,
-                        DeliveryFeeAdjustment = state.DeliveryFeeAdjustment,
-                        Cities = state.Cities.Select(city => new CityEntity
-                        {
-                            Id = city.Id,
-                            Name = city.Name,
-                            StateId = city.StateId,
-                            DeliveryFeeAdjustment = city.DeliveryFeeAdjustment,
-                            Regions = city.Regions.Select(region => new RegionEntity
-                            {
-                                Id = region.Id,
-                                Name = region.Name,
-                                CityId = region.CityId
-                            }).ToList()
-                        }).ToList()
-                    }).ToList()
+                    StandardDays = deliverySettings.StandardDeliveryTime,
+                    StandardFee = deliverySettings.StandardDeliveryFee
                 };
 
                 return deliveryDTO;

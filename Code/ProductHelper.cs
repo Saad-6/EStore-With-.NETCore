@@ -9,7 +9,7 @@ using EStore.Interfaces;
 
 namespace EStore.Code;
 
-public class ProductHelper : IProductRepository
+public class ProductHelper //: IProductRepository
 {
     private readonly AppDbContext _context;
 
