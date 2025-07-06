@@ -28,7 +28,30 @@ public class ProductRepository : IProductRepository
         _appSettingsService = appSettingsService;
  
     }
-  
+    
+    public async Task<int> GetProductsCountAsync()
+    {
+        return await _dbContext.Products.CountAsync(); 
+    }
+
+
+    public async Task<Response> DeleteRange(List<int> productIds)
+    {
+        try
+        {
+            foreach (var id in productIds)
+            {
+                await DeleteAsync(id);
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            return new Response { Success = false, Error = ex.Message };
+        }
+
+        return new Response { };
+    }
 
     public async Task<Response> DeleteAsync(int productId)
     {
@@ -139,9 +162,9 @@ public class ProductRepository : IProductRepository
         throw new NotImplementedException();
     }
 
-    public Task<List<Product>> GetProductsByDescription(string descriptionText)
+    public async Task<List<Product>> GetProductsByDescription(string descriptionText, int page = 1, int size = 10 )
     {
-        throw new NotImplementedException();
+        return  await GetProductQueryPaged(page,size).Where(m => m.Name.Contains(descriptionText)).ToListAsync();
     }
 
     public async Task<List<Product>> GetProductsByName(string name, int page = 1, int size = 10)
@@ -155,33 +178,60 @@ public class ProductRepository : IProductRepository
      .ToListAsync();
     }
   
-    public Task<List<Product>> Search(string query)
+    public async Task<List<Product>> Search(string query, int page = 1, int size = 10)
     {
-        throw new NotImplementedException();
+        var search = await GetProductsByName(query, page, size);
+        if (search == null || search.Count > 0)
+        {
+            search = await GetProductsByDescription(query, page, size);
+        }
+
+        return search;
     }
 
-    public async Task<List<SimpleProductDTO>> GetProductDTOs(int page = 1, int size = 10)
+    public async Task<List<SimpleProductDTO>> GetProductDTOs(int page = 1, int size = 10, string category = "all")
     {
         int index = (page - 1) * size;
-        
-        var query = from product in _dbContext.Products
-                    join image in _dbContext.ProductImages
-                    on product.PrimaryImageId equals image.Id into imageJoin
-                    from image in imageJoin.DefaultIfEmpty()
-                    select new SimpleProductDTO
-                    {
-                        Id = product.Id,
-                        ImageUrl = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase) 
-                            ? image.Url :  $"{_appSettingsService.BaseUrl}/{image.Url}",
-                        Name = product.Name,
-                        Slug = product.Slug,
-                        Price = product.Price,
-                        Stock = product.Stock,
-                        CategoryName = _dbContext.Categories.FirstOrDefault(m=>m.Id == product.CategoryId).Name ?? "No Category Found"
-                    };
 
-        return await query.Skip(index).Take(size).ToListAsync();
+        var query = from product in _dbContext.Products
+            join image in _dbContext.ProductImages
+                on product.PrimaryImageId equals image.Id into imageJoin
+            from image in imageJoin.DefaultIfEmpty()
+            select new
+            {
+                product,
+                image,
+                CategoryName = _dbContext.Categories
+                    .Where(c => c.Id == product.CategoryId)
+                    .Select(c => c.Name)
+                    .FirstOrDefault()
+            };
+
+        if (!string.IsNullOrWhiteSpace(category) && category.ToLower() != "all")
+        {
+            query = query.Where(x => x.CategoryName.ToLower() == category.ToLower());
+        }
+
+        var result = await query
+            .Skip(index)
+            .Take(size)
+            .Select(x => new SimpleProductDTO
+            {
+                Id = x.product.Id,
+                ImageUrl = x.image != null && x.image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
+                    ? x.image.Url
+                    : $"{_appSettingsService.BaseUrl}/{x.image.Url}",
+                Name = x.product.Name,
+                Slug = x.product.Slug,
+                Price = x.product.Price,
+                Stock = x.product.Stock,
+                CategoryName = x.CategoryName ?? "No Category Found"
+            })
+            .ToListAsync();
+
+        return result;
     }
+
 
     public async Task<Product> GetProductById(int id)
     {
@@ -305,6 +355,25 @@ private IQueryable<Product> GetProductQuery(string categoryFilter = "all", decim
             query = query.Where(p => p.Price <= endPrice);
         }
         return query;
+}
+
+public async Task<int> GetSearchResultsCount(string query)
+{
+    if (string.IsNullOrWhiteSpace(query))
+        return 0;
+
+    // Count products that match the search query (without pagination)
+    var nameMatches = await _dbContext.Products
+        .Where(p => p.Name.Contains(query))
+        .CountAsync();
+    
+    if (nameMatches > 0)
+        return nameMatches;
+    
+    // If no name matches, count description matches
+    return await _dbContext.Products
+        .Where(p => p.Description.Contains(query))
+        .CountAsync();
 }
 
 private IQueryable<Product> GetProductQueryPaged(

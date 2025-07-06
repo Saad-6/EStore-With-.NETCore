@@ -32,10 +32,36 @@ public class ProductController : ControllerBase
         return Ok(products);
     }
     [HttpGet("simple")]
-    public async Task<IActionResult> GetSimpleProducts()
+    public async Task<IActionResult> GetSimpleProducts(
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 10,
+        [FromQuery] string category = "all"
+        
+        )
     {
-        var products = await _productRepository.GetProductDTOs();
-        return Ok(products);
+        try
+        {
+            // Get paginated products
+            var products = await _productRepository.GetProductDTOs(page, size, category);
+        
+            // Get total count for pagination
+            var totalCount = await _productRepository.GetProductsCountAsync();
+        
+            var result = new
+            {
+                Products = products,
+                TotalCount = totalCount,
+                Page = page,
+                Size = size,
+                TotalPages = (int)Math.Ceiling((double)totalCount / size)
+            };
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"An error occurred while fetching products: {ex.Message}");
+        }
     }
 
     [HttpPost("variants-and-options")]
@@ -120,5 +146,67 @@ public class ProductController : ControllerBase
             return Ok();
         }
         return BadRequest(response.Error);
+    }
+    // Add this method to your ProductController class
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("delete-range")]
+    public async Task<IActionResult> DeleteRange([FromBody] List<int> productIds)
+    {
+        if (productIds == null || !productIds.Any())
+        {
+            return BadRequest("Product IDs list cannot be empty");
+        }
+
+        try
+        {
+            var response = await _productRepository.DeleteRange(productIds);
+            if (response.Success)
+            {
+                return Ok(new { message = $"Successfully deleted {productIds.Count} products" });
+            }
+            return BadRequest(response.Error);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"An error occurred while deleting products: {ex.Message}");
+        }
+    }
+
+    // search endpoint
+    [HttpGet("search")]
+    public async Task<IActionResult> SearchProducts(
+        [FromQuery] string query,
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 10)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return BadRequest("Search query cannot be empty");
+        }
+
+        try
+        {
+            // Get search results with pagination
+            var searchResults = await _productRepository.Search(query, page, size);
+        
+            // Get total count of search results (without pagination)
+            var totalSearchCount = await _productRepository.GetSearchResultsCount(query);
+        
+            var result = new
+            {
+                Products = searchResults,
+                TotalCount = totalSearchCount,
+                Page = page,
+                Size = size,
+                TotalPages = (int)Math.Ceiling((double)totalSearchCount / size)
+            };
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"An error occurred while searching products: {ex.Message}");
+        }
     }
 }

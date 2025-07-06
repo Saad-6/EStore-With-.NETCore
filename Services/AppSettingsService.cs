@@ -400,7 +400,7 @@ namespace EStore.Services
 
                 currentSettings.URL = dto.URL;
                 currentSettings.SiteName = dto.SiteName;
-                currentSettings.MaintenanceMode = dto.MaintenanceMode;
+                currentSettings.MaintenanceMode = dto.MaintenanceMode ?? false;
                 currentSettings.LogoURL = logoUrl;
                 currentSettings.FaviconURL = faviconUrl;
                 currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;

@@ -15,13 +15,19 @@ public class FooterService : IFooterService
     private readonly ILinkService _linkService;
     private readonly ILogRepository _logger;
     private readonly IStaticIdsService _staticIds;
+    private readonly IAppSettingsService _appSettings;
     Response response = new Response();
-    public FooterService(AltDataContext context, ILinkService linkService, ILogRepository logger, IStaticIdsService staticIds)
+    public FooterService(AltDataContext context,
+        ILinkService linkService,
+        ILogRepository logger,
+        IStaticIdsService staticIds,
+        IAppSettingsService appSettings)
     {
         _context = context;
         _linkService = linkService;
         _logger = logger;
         _staticIds = staticIds;
+        _appSettings = appSettings;
     }
 
     public async Task<Response> ActivateFooterLink(int linkId)
@@ -256,6 +262,7 @@ public class FooterService : IFooterService
         try
         {
             var footer = await _context.Footers.FirstOrDefaultAsync();
+            var settings = await _appSettings.GetGeneralSettingsAsync();
             var footerTypes = new[]
              {
              LinkType.universal.ToString().ToLower(),
@@ -272,7 +279,8 @@ public class FooterService : IFooterService
                 CustomerServiceLinks = customerLinks,
                 AboutUs = footer.AboutUsText,
                 QuickLinks = quickLinks,
-                Icons = icons
+                Icons = icons,
+                StoreName = settings.SiteName
             };
         }
         catch(Exception ex)

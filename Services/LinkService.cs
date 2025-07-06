@@ -23,26 +23,47 @@ public class LinkService : ILinkService
     }
     public async Task<Response> ChangeLinkDisplayOrderAsync(int linkId, int displayOrder, LinkType linkType = LinkType.navigation)
     {
+        var response = new Response(); // Initialize response
+    
         try
         {
-
             var link = await _context.Links.FirstOrDefaultAsync(m => m.Id == linkId);
+        
+            if (link == null)
+            {
+                response.Success = false;
+                response.Error = "Link not found";
+                return response;
+            }
+        
+            if (displayOrder <= 0)
+            {
+                response.Success = false;
+                response.Error = "Display order must be greater than 0";
+                return response;
+            }
+        
             if (linkType == LinkType.navigation)
             {
                 link.NavigationDisplayOrder = displayOrder;
             }
             else
             {
-                
                 link.FooterDisplayOrder = displayOrder;
             }
+        
             await _context.UpdateAsync(link);
+        
+            response.Success = true;
+            response.Error = "Link display order updated successfully";
         }
         catch (Exception ex)
         {
             await _logger.LogAsync(ex.Message);
             response.Success = false;
+            response.Error = "An error occurred while updating the link display order";
         }
+    
         return response;
     }
     public async Task SeedLinksAsync()

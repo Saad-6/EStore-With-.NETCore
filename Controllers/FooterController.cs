@@ -139,11 +139,12 @@ public class FooterController : ControllerBase
     // Change link display order
     [HttpPost("order")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ChangeLinkDisplayOrder(int linkId, int displayOrder)
+    public async Task<IActionResult> ChangeLinkDisplayOrder(int linkId, int displayOrder, string type)
     {
         try
         {
-            var response = await _linkService.ChangeLinkDisplayOrderAsync(linkId, displayOrder);
+            LinkType linkType = type == "navigation" ? LinkType.navigation : LinkType.footer;
+            var response = await _linkService.ChangeLinkDisplayOrderAsync(linkId, displayOrder, linkType);
             return Ok(response);
         }
         catch (Exception ex)
