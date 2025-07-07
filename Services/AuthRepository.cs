@@ -15,10 +15,10 @@ namespace EStore.Services;
 public class AuthRepository : IAuthRepository
 {
 
-    private readonly AltDataContext _dataContext;
+    private readonly IAltDataContext _dataContext;
     private readonly IConfiguration _configuration;
     private readonly ILogRepository _logger;
-    public AuthRepository(AltDataContext dataContext, IConfiguration configuration, ILogRepository logger)
+    public AuthRepository(IAltDataContext dataContext, IConfiguration configuration, ILogRepository logger)
     {
         _dataContext = dataContext;
         _configuration = configuration;

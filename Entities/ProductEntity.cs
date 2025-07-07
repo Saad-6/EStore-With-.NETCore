@@ -17,8 +17,17 @@ public class ProductEntity : BaseEntity
     [Column(Name = "Description", Length = 1500), Nullable] 
     public string? Description { get; set; }
 
+    [Column(Name = "OriginalCost"), Nullable]
+    public decimal OriginalCost { get; set; }
+    
+    [Column(Name = "OriginalPrice"), Nullable]
+    public decimal OriginalPrice { get; set; }
+    
     [Column(Name = "Price"), NotNull] 
     public decimal Price { get; set; }
+    
+    [Column(Name = "Tax"), Nullable] 
+    public decimal Tax { get; set; }
 
     [Column(Name = "SKU"), Nullable] 
     public string? SKU { get; set; }
@@ -46,4 +55,9 @@ public class ProductEntity : BaseEntity
 
     [Column(Name = "DiscountId"), Nullable] 
     public int? DiscountId { get; set; }
+    
+    [Column(Name = "IsDiscounted"), NotNull] 
+    public bool IsDiscounted { get; set; }
+    
+    
 }

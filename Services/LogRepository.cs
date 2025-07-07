@@ -7,8 +7,8 @@ namespace EStore.Services;
 
 public class LogRepository : ILogRepository
 {
-    private readonly AltDataContext _context;
-    public LogRepository(AltDataContext context)
+    private readonly IAltDataContext _context;
+    public LogRepository(IAltDataContext context)
     {
         _context = context;
     }

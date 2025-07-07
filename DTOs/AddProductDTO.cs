@@ -1,5 +1,6 @@
 ﻿using EStore.Models.Products;
 using System.ComponentModel.DataAnnotations;
+using EStore.Entities;
 
 namespace EcommerceAPI.Models;
 
@@ -50,18 +51,27 @@ public class SEODTO
 {
     [Required]
     [StringLength(60)]
-    public string MetaTitle { get; set; }
+    public string? MetaTitle { get; set; }
 
     [Required]
     [StringLength(160)]
-    public string MetaDescription { get; set; }
+    public string? MetaDescription { get; set; }
 
     [StringLength(200)]
-    public string MetaKeywords { get; set; }
+    public string? MetaKeywords { get; set; }
 
     [Required]
     [Url]
-    public string CanonicalUrl { get; set; }
+    public string? CanonicalUrl { get; set; }
+    public SEODTO(){}
+
+    public SEODTO(SEOEntity entity)
+    {
+        MetaDescription = entity.MetaDescription;
+        MetaKeywords = entity.MetaKeywords;
+        MetaTitle = entity.MetaTitle;
+        CanonicalUrl = entity.CanonicalUrl;
+    }
 }
 
 public class ProductImageDTO

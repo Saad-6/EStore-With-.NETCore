@@ -17,6 +17,11 @@ public class VariantOptionSchema : Migration
             .WithColumn(nameof(VariantOptionEntity.SKU)).AsString().NotNullable()
             .WithColumn(nameof(VariantOptionEntity.Stock)).AsInt16().NotNullable();
 
+        // Index for VariantId
+        Create.Index($"IX_{nameof(VariantOptionEntity)}_{nameof(VariantOptionEntity.VariantEntityId)}")
+            .OnTable(nameof(VariantOptionEntity))
+            .OnColumn(nameof(VariantOptionEntity.VariantEntityId)).Ascending();
+
     }
 
     public override void Down()

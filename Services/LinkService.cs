@@ -12,11 +12,11 @@ namespace EStore.Services;
 
 public class LinkService : ILinkService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
     private readonly ILogRepository _logger;
     Response response = new Response();
 
-    public LinkService(AltDataContext context, ILogRepository log)
+    public LinkService(IAltDataContext context, ILogRepository log)
     {
         _context = context;
         _logger = log;

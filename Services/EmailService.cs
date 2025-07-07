@@ -12,12 +12,12 @@ namespace EStore.Services;
 
 public class EmailService : IEmailService
 {
-    private readonly AltDataContext _dataContext;
+    private readonly IAltDataContext _dataContext;
     private readonly IStaticIdsService _staticIds;
     private readonly ILogRepository _logger;
     private readonly  IRepository<StoreSettingsEntity> _storeSettings;
     Response response = new();
-    public EmailService(AltDataContext dataContext, IStaticIdsService staticIdsService, ILogRepository logger, IRepository<StoreSettingsEntity> storeSettings)
+    public EmailService(IAltDataContext dataContext, IStaticIdsService staticIdsService, ILogRepository logger, IRepository<StoreSettingsEntity> storeSettings)
     {
         _dataContext = dataContext;
         _staticIds =  staticIdsService;

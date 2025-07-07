@@ -1,11 +1,11 @@
 ﻿using EStore.Entities;
-using EStore.Models;
+using EStore.Interfaces;
 using LinqToDB;
 using LinqToDB.Data;
 
 namespace EStore.Data;
 
-public class AltDataContext : DataConnection
+public class AltDataContext : DataConnection, IAltDataContext
 {
     public AltDataContext(DataOptions options) : base(options) { }
     public ITable<OTPEntity> OTPs => this.GetTable<OTPEntity>();
@@ -17,6 +17,7 @@ public class AltDataContext : DataConnection
     public ITable<UserEntity> Users => this.GetTable<UserEntity>();
     public ITable<FontEntity> Fonts => this.GetTable<FontEntity>();
     public ITable<RoleEntity> Roles => this.GetTable<RoleEntity>();
+    public ITable<PageEntity> Pages => this.GetTable<PageEntity>();
     public ITable<CityEntity> Cities => this.GetTable<CityEntity>();
     public ITable<StateEntity> States => this.GetTable<StateEntity>();
     public ITable<OrderEntity> Orders => this.GetTable<OrderEntity>();
@@ -48,4 +49,30 @@ public class AltDataContext : DataConnection
     public ITable<FeauturedProductEntity> FeaturedProducts => this.GetTable<FeauturedProductEntity>();
     public ITable<HomePageSettingsEntity> HomePageSettings => this.GetTable<HomePageSettingsEntity>();
     public ITable<EmailConfigurationEntity> EmailConfiguration => this.GetTable<EmailConfigurationEntity>();
+    
+    public async Task BulkCopyAsync<T>(
+        IEnumerable<T> items,
+        BulkCopyType copyType = BulkCopyType.Default,
+        CancellationToken cancellationToken = default)
+        where T : class
+    {
+        // 1. Create BulkCopyOptions from your BulkCopyType
+        var options = new BulkCopyOptions
+        {
+            BulkCopyType = copyType
+            // You can add other options here if needed, e.g.,
+            // MaxBatchSize = 1000,
+            // KeepIdentity = true,
+            // TableExpression = table => ((ITable<T>)table).TableName, // Example for dynamic table name
+        };
+
+        // 2. Call the DataConnectionExtensions.BulkCopyAsync using the options object
+        // The type argument <T> is now explicitly inferred from `items`.
+        // The second argument is now clearly BulkCopyOptions.
+         await DataConnectionExtensions.BulkCopyAsync(this, options, items, cancellationToken);
+    }
+
+
+
+    
 }

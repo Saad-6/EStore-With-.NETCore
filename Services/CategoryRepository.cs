@@ -10,15 +10,15 @@ namespace EStore.Services;
 
 public class CategoryRepository : ICategoryRepository
 {
-    private readonly AltDataContext _dataContext;
+    private readonly IAltDataContext _dataContext;
     private readonly ILogRepository _logger;
 
-    private readonly FileHandler _fileHandler;
+    private readonly IFileHandler _fileHandler;
     private const string DIRECTORY = "StaticFiles";
     private const string SUB_DIRECTORY = "images/categories";
     private readonly IAppSettingsService _appSettingsService;
 
-    public CategoryRepository(AltDataContext dataContext, ILogRepository logger,FileHandler fileHandler, IAppSettingsService appSettingsService)
+    public CategoryRepository(IAltDataContext dataContext, ILogRepository logger,IFileHandler fileHandler, IAppSettingsService appSettingsService)
     {
         _dataContext = dataContext;
         _logger = logger;

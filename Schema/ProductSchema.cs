@@ -16,16 +16,23 @@ public class ProductSchema : Migration
             .WithColumn(nameof(ProductEntity.Description)).AsString(int.MaxValue).Nullable()
             .WithColumn(nameof(ProductEntity.Brand)).AsString().Nullable()
             .WithColumn(nameof(ProductEntity.Slug)).AsString().Nullable()
+            .WithColumn(nameof(ProductEntity.OriginalCost)).AsDecimal().Nullable()
+            .WithColumn(nameof(ProductEntity.OriginalPrice)).AsDecimal().Nullable()
+            .WithColumn(nameof(ProductEntity.Tax)).AsDecimal().Nullable()
             .WithColumn(nameof(ProductEntity.Price)).AsDecimal().NotNullable()
             .WithColumn(nameof(ProductEntity.IsActive)).AsBoolean().Nullable()
             .WithColumn(nameof(ProductEntity.CategoryId)).AsInt32().Nullable()
             .WithColumn(nameof(ProductEntity.PrimaryImageId)).AsInt32().NotNullable()
             .WithColumn(nameof(ProductEntity.SEOId)).AsInt32().Nullable()
             .WithColumn(nameof(ProductEntity.DiscountId)).AsInt32().Nullable()
+            .WithColumn(nameof(ProductEntity.IsDiscounted)).AsBoolean().NotNullable()
             .WithColumn(nameof(ProductEntity.SKU)).AsString().Nullable()
             .WithColumn(nameof(ProductEntity.Stock)).AsInt32().NotNullable();
-
- 
+        
+        //  Index on Slug
+        Create.Index($"IX_{nameof(ProductEntity)}_{nameof(ProductEntity.Slug)}")
+            .OnTable(nameof(ProductEntity))
+            .OnColumn(nameof(ProductEntity.Slug)).Ascending();
     }
 
     public override void Down()

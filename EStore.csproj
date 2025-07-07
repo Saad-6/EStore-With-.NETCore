@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Content Remove="wwwroot\index.html" />
+    <Content Remove="EStore.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,6 +17,7 @@
     <None Include="wwwroot\images\products\ACP-Q2P1.PNG" />
     <None Include="wwwroot\images\products\asfsdc.PNG" />
     <None Include="wwwroot\index.html" />
+    <None Remove="EStore.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,6 +42,19 @@
     <Folder Include="StaticFiles\images\" />
     <Folder Include="wwwroot\images\categories\" />
     <Folder Include="wwwroot\images\homepage\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="EStore.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Remove="EStore.Tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="EStore.Tests\obj\EStore.Tests.csproj.nuget.dgspec.json" />
+    <_ContentIncludedByDefault Remove="EStore.Tests\obj\project.assets.json" />
   </ItemGroup>
 
 </Project>

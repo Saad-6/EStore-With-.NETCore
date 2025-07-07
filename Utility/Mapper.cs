@@ -8,9 +8,9 @@ namespace EStore.Utility;
 
 public class Mapper
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
 
-    public Mapper(AltDataContext context)
+    public Mapper(IAltDataContext context)
     {
         _context = context;
     }

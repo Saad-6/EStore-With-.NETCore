@@ -10,12 +10,12 @@ namespace EStore.Services;
 
 public class NavigationService : INavigationService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
     private readonly ILogRepository _logger;
     private readonly IStaticIdsService _staticIds;
     Response response;
 
-    public NavigationService(AltDataContext context, ILogRepository logger, IStaticIdsService staticIds)
+    public NavigationService(IAltDataContext context, ILogRepository logger, IStaticIdsService staticIds)
     {
         _context = context;
         _logger = logger;

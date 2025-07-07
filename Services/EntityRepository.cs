@@ -9,10 +9,10 @@ namespace EStore.Services;
 
 public class EntityRepository<T> : IRepository<T> where T : BaseEntity
 {
-    private readonly AltDataContext _dbContext;
+    private readonly IAltDataContext _dbContext;
     readonly ITable<T> _dbSet;
     private readonly ILogRepository _logger;
-    public EntityRepository(AltDataContext dbContext, ILogRepository logger)
+    public EntityRepository(IAltDataContext dbContext, ILogRepository logger)
     {
         _dbContext = dbContext;
         _logger = logger;

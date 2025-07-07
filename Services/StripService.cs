@@ -9,11 +9,11 @@ namespace EStore.Services;
 
 public class StripService : IStripService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
     private readonly ILogRepository _logRepository;
     private readonly IStaticIdsService _staticIds;
     Response response = new();
-    public StripService(AltDataContext context, IStaticIdsService staticIdsService, ILogRepository logRepository)
+    public StripService(IAltDataContext context, IStaticIdsService staticIdsService, ILogRepository logRepository)
     {
         _context = context;
         _staticIds  = staticIdsService;

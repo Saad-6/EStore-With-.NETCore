@@ -13,11 +13,11 @@ namespace EStore.Services;
 
 public class OrderRepository : IOrderRepository
 {
-    private readonly AltDataContext _dataContext;
+    private readonly IAltDataContext _dataContext;
     private readonly IEmailService _emailService;
     private readonly IAppSettingsService _appSettings;
     private readonly ILogRepository _logger;
-    public OrderRepository(AltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings)
+    public OrderRepository(IAltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings)
     {
         _dataContext = dataContext;
         _logger = logger;

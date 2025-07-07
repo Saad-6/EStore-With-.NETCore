@@ -39,17 +39,18 @@ public static class ServiceExtensions
                        .UseConnectionString(connectionString);
 
         // Register AltDataContext with the configured options
-        services.AddScoped<AltDataContext>(_ => new AltDataContext(options));
+        services.AddScoped<IAltDataContext, AltDataContext>(_ => new AltDataContext(options));
 
 
         // Services or Helpers using linq2db
 
         services.AddScoped<Mapper>();
-        services.AddScoped<FileHandler>();
         services.AddTransient<CatalogSeedService>();
         services.AddTransient<MigrationExtension>(); 
         services.AddScoped<ILinkService,LinkService>();
         services.AddScoped<IFontService,FontService>();
+        services.AddScoped<IPageService, PageService>();
+        services.AddScoped<IFileHandler, FileHandler>();
         services.AddScoped<IStripService,StripService>();
         services.AddScoped<IEmailService,EmailService>();
         services.AddScoped<IFooterService,FooterService>();

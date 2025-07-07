@@ -13,6 +13,11 @@ public class VariantSchema : Migration
             .WithColumn(nameof(VariantEntity.Name)).AsString().NotNullable()
             .WithColumn(nameof(VariantEntity.DisplayType)).AsString().NotNullable()
             .WithColumn(nameof(VariantEntity.ProductId)).AsInt32().NotNullable();
+        
+        // Index for ProductId
+        Create.Index($"IX_{nameof(VariantEntity)}_{nameof(VariantEntity.ProductId)}")
+            .OnTable(nameof(VariantEntity))
+            .OnColumn(nameof(VariantEntity.ProductId)).Ascending();
 
     }
 

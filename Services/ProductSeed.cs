@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EStore.Data;
 using EStore.Entities;
+using EStore.Interfaces;
 using LinqToDB;
 using LinqToDB.Data;
 
@@ -8,9 +9,9 @@ namespace EStore.Services
 {
     public class CatalogSeedService
     {
-        private readonly AltDataContext _context;
+        private readonly IAltDataContext _context;
         
-        public CatalogSeedService(AltDataContext context)
+        public CatalogSeedService(IAltDataContext context)
         {
             _context = context;
         }

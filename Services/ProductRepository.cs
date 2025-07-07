@@ -13,14 +13,13 @@ namespace EStore.Services;
 
 public class ProductRepository : IProductRepository
 {
-    private readonly AltDataContext _dbContext;
+    private readonly IAltDataContext _dbContext;
     private readonly ILogRepository _logger;
-
-    private readonly FileHandler _fileHandler;
+    private readonly IFileHandler _fileHandler;
     private const string DIRECTORY = "StaticFiles";
     private const string SUB_DIRECTORY = "images/products";
     private readonly IAppSettingsService _appSettingsService;
-    public ProductRepository(AltDataContext dataContext, ILogRepository logger, FileHandler fileHandler, IAppSettingsService appSettingsService)
+    public ProductRepository(IAltDataContext dataContext, ILogRepository logger, IFileHandler fileHandler, IAppSettingsService appSettingsService)
     {
         _dbContext = dataContext;
         _logger = logger;
@@ -451,13 +450,18 @@ private IQueryable<Product> GetProductQueryPaged(
                 Name = product.Name,
                 CategoryId = category.Id,
                 Brand = product.Brand,
-                IsActive = true,
+                IsActive = product.IsActive,
                 SKU = product.SKU,
                 Stock = product.Stock,
                 Slug = product.Slug,
                 SEOId = seoId,
                 PrimaryImageId = primaryImageId,
-                DiscountId = 0
+                DiscountId = 0,
+                IsDiscounted =  product.IsDiscounted,
+                OriginalCost = product.OriginalCost,
+                OriginalPrice = product.OriginalPrice,
+                Tax = product.Tax
+                
             };
 
             int productId = await _dbContext.InsertWithInt32IdentityAsync(productEntity);
@@ -752,16 +756,22 @@ private IQueryable<Product> GetProductQueryPaged(
                 await _logger.LogAsync("Inavlid Category Id while updating product");
                 return new Response { Success = false, Error = "Invalid category ID" };
             }
-            productEntity.CategoryId = category.Id;
-
+            
             // Step 4: Update Product Details
-            productEntity.Price = product.Price;
-            productEntity.Description = product.Description;
+            productEntity.CategoryId = category.Id;
             productEntity.Name = product.Name;
+            productEntity.Description = product.Description;
             productEntity.Brand = product.Brand;
+            productEntity.Price = product.Price;
             productEntity.SKU = product.SKU;
             productEntity.Stock = product.Stock;
             productEntity.Slug = product.Slug;
+            productEntity.Tax = product.Tax;
+            productEntity.IsDiscounted = product.IsDiscounted;
+            productEntity.OriginalCost = product.OriginalCost;
+            productEntity.OriginalPrice = product.OriginalPrice;
+            productEntity.IsActive  = product.IsActive;
+            
             await _dbContext.UpdateAsync(productEntity);
 
             // End
@@ -818,8 +828,7 @@ private IQueryable<Product> GetProductQueryPaged(
             }
 
             // End
-
-
+            
 
             // Step 5.2 : Delete removed Images
 

@@ -16,6 +16,15 @@ public class ProductImageSchema : Migration
             .WithColumn(nameof(ProductImageEntity.VariantOptionsEntityId)).AsInt32().Nullable()
             .WithColumn(nameof(ProductImageEntity.Url)).AsString(2000).NotNullable();
 
+        // Index for ProductId
+        Create.Index($"IX_{nameof(ProductImageEntity)}_{nameof(ProductImageEntity.ProductId)}")
+            .OnTable(nameof(ProductImageEntity))
+            .OnColumn(nameof(ProductImageEntity.ProductId)).Ascending();
+        // Index for VariantOptionID
+        Create.Index($"IX_{nameof(ProductImageEntity)}_{nameof(ProductImageEntity.VariantOptionsEntityId)}")
+            .OnTable(nameof(ProductImageEntity))
+            .OnColumn(nameof(ProductImageEntity.VariantOptionsEntityId)).Ascending();
+
     }
 
     public override void Down()

@@ -12,12 +12,12 @@ using EStore.Utility;
 
 public class LayoutRepository : ILayoutRepository
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
     private readonly IProductRepository _productRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly ILogRepository _logger;
 
-    public LayoutRepository(AltDataContext context, IProductRepository productRepository, ICategoryRepository categoryRepository,ILogRepository logger)
+    public LayoutRepository(IAltDataContext context, IProductRepository productRepository, ICategoryRepository categoryRepository,ILogRepository logger)
     {
         _context = context;
         _productRepository = productRepository;

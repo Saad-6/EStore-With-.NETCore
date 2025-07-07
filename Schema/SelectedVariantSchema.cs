@@ -16,6 +16,16 @@ public class SelectedVariantSchema : Migration
             .WithColumn(nameof(SelectedVariantEntity.PriceAdjustment)).AsDouble().Nullable()
            ;
 
+        // Index for CartItemEntityId
+        Create.Index($"IX_{nameof(SelectedVariantEntity)}_{nameof(SelectedVariantEntity.CartItemEntityId)}")
+            .OnTable(nameof(SelectedVariantEntity))
+            .OnColumn(nameof(SelectedVariantEntity.CartItemEntityId)).Ascending();
+
+        // Index for VariantEntityId
+        Create.Index($"IX_{nameof(SelectedVariantEntity)}_{nameof(SelectedVariantEntity.VariantEntityId)}")
+            .OnTable(nameof(SelectedVariantEntity))
+            .OnColumn(nameof(SelectedVariantEntity.VariantEntityId)).Ascending();
+
 
     }
 

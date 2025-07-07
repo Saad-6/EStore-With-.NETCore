@@ -6,6 +6,12 @@ public enum Operation
     Add,
     Update
 }
+public enum PageType
+{
+    BlogPost = 0,
+    StaticPage = 1
+}
+
 public enum OrderType
 {
     all,

@@ -19,19 +19,19 @@ namespace EStore.Services
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly ILogRepository _logger;
         private readonly IStaticIdsService _staticIds;
-        private readonly AltDataContext _dataContext;
-        private readonly FileHandler _fileHandler;
+        private readonly IAltDataContext _dataContext;
+        private readonly IFileHandler _fileHandler;
         private const string DIRECTORY = "StaticFiles";
         private const string SUB_DIRECTORY = "images/site";
         // Response object used to send back the success/error response
         private Response response = new();
 
         // Constructor initializes necessary services and fetches base URL
-        public AppSettingsService(IRepository<StoreSettingsEntity> siteSettings,
-         AltDataContext dataContext,
+        public AppSettingsService( IRepository<StoreSettingsEntity> siteSettings, 
+            IAltDataContext dataContext,
          ILogRepository logger,
          IStaticIdsService staticIds,
-         FileHandler fileHandler,
+         IFileHandler fileHandler,
          IHttpContextAccessor httpContextAccessor)
         {
             _httpContextAccessor = httpContextAccessor;

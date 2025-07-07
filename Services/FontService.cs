@@ -8,9 +8,9 @@ namespace EStore.Services;
 
 public class FontService : IFontService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
 
-    public FontService(AltDataContext context)
+    public FontService(IAltDataContext context)
     {
         _context = context;
     }

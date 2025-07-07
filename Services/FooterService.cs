@@ -11,13 +11,13 @@ namespace EStore.Services;
 
 public class FooterService : IFooterService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
     private readonly ILinkService _linkService;
     private readonly ILogRepository _logger;
     private readonly IStaticIdsService _staticIds;
     private readonly IAppSettingsService _appSettings;
     Response response = new Response();
-    public FooterService(AltDataContext context,
+    public FooterService(IAltDataContext context,
         ILinkService linkService,
         ILogRepository logger,
         IStaticIdsService staticIds,

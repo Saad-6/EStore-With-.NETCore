@@ -46,6 +46,8 @@ public class Seed
             // Seed Categories and Products
             await catalogSeedService.SeedProductsAndCategoriesFromJsonAsync(path);
             
+            // Seed Aboutus and T&C Pages
+            
         }
 
   

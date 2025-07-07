@@ -9,9 +9,9 @@ namespace EStore.Services;
 
 public class ContactService : IContactService
 {
-    private readonly AltDataContext _context;
+    private readonly IAltDataContext _context;
 
-    public ContactService(AltDataContext context)
+    public ContactService(IAltDataContext context)
     {
         _context = context;
     }
