@@ -51,7 +51,7 @@ public class PageController : ControllerBase
 
     // POST: api/page
     [HttpPost]
-    public async Task<IActionResult> CreatePage([FromBody] PageDetailDTO dto)
+    public async Task<IActionResult> CreatePage([FromForm] PageDetailDTO dto)
     {
         var result = await _pageService.CreatePageAsync(dto);
         if (!result.Success)
@@ -61,7 +61,7 @@ public class PageController : ControllerBase
 
     // PUT: api/page
     [HttpPut]
-    public async Task<IActionResult> UpdatePage([FromBody] PageDetailDTO dto)
+    public async Task<IActionResult> UpdatePage([FromForm] PageDetailDTO dto)
     {
         var result = await _pageService.UpdatePageAsync(dto);
         if (!result.Success)

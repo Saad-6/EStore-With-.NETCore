@@ -126,6 +126,7 @@ public class PageService : IPageService
                 var page = new PageEntity
                 {
                     AuthorName = pageDetail.AuthorName,
+                    Title = pageDetail.Title,
                     Excerpt = pageDetail.Excerpt,
                     Content = pageDetail.Content,
                     IsPublished = pageDetail.IsPublished,
@@ -141,6 +142,15 @@ public class PageService : IPageService
                 {
                     page.CoverImageUrl = pageDetail.CoverImageUrl;
                 }
+
+                if (pageDetail.ImagesInsideHtml != null)
+                {
+                      foreach (var image in pageDetail?.ImagesInsideHtml)
+                      {
+                          await _fileHandler.SaveFileAsync(image, DIRECTORY, SUB_DIRECTORY);
+                      }
+                }
+
 
                 // If image is a file
                 if (pageDetail.CoverImageFile != null)

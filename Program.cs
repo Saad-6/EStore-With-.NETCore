@@ -14,6 +14,19 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddHttpContextAccessor();
 
+// CORS Configuration - Add this BEFORE building the app
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "https://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials()
+              .SetIsOriginAllowed(origin => true); // Allow any origin during development
+    });
+});
+
 // Our App Specific Services are defined through this wrapper method
 
 builder.Services.AddCustomServices(builder.Configuration);
@@ -60,12 +73,18 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseCors(o => o
-    .AllowAnyHeader()
-    .AllowAnyMethod()
-    .WithOrigins("http://localhost:3000") // Replace with your frontend URL
-    .AllowCredentials() // This is required for credentials
-);
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("AllowReactApp");
+}
+else
+{
+    app.UseCors(policy => policy
+        .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>())
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials());
+}
 
 
 app.UseAuthentication();
@@ -82,14 +101,6 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.UseAuthorization();
-
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-
-    // Seed roles and admin user
-  //  await SeedRolesAndAdminUser(services);
-}
 
 app.MapControllers();
 
