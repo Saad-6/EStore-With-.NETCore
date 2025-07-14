@@ -1,4 +1,4 @@
-﻿using EStore.Data;
+﻿
 using EStore.DTOs;
 using EStore.Entities;
 using EStore.Interfaces;
@@ -143,7 +143,7 @@ public class StripService : IStripService
         }
         return response;
     }
-    public async Task SeedTopStrip()
+    public async Task SeedTopStripAsync()
     {
          await _context.InsertWithInt32IdentityAsync(new TopStripEntity
         {

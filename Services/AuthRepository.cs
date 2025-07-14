@@ -1,14 +1,13 @@
-﻿using EStore.Code;
-using EStore.Data;
+﻿
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
-using LinqToDB.Data;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using EStore.Utility;
 
 namespace EStore.Services;
 
@@ -32,7 +31,7 @@ public class AuthRepository : IAuthRepository
         {
             return new Response { Success = false, Error = "User is null" };
         }
-        if (PasswordHelper.VerifyPassword(password, user.Password))
+        if (Helper.VerifyPassword(password, user.Password))
         {
             return new Response { Success = true, Data = await GenerateJwtToken(user) };
         }

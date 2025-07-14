@@ -50,17 +50,16 @@ public class ProductDTO
 public class SEODTO
 {
     [Required]
-    [StringLength(60)]
+    [StringLength(100)]
     public string? MetaTitle { get; set; }
 
     [Required]
-    [StringLength(160)]
+    [StringLength(360)]
     public string? MetaDescription { get; set; }
 
-    [StringLength(200)]
+    [StringLength(300)]
     public string? MetaKeywords { get; set; }
-
-    [Required]
+    
     [Url]
     public string? CanonicalUrl { get; set; }
     public SEODTO(){}

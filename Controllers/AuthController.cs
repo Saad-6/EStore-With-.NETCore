@@ -1,5 +1,4 @@
-﻿using Azure.Core;
-using EStore.Code;
+﻿
 using EStore.DTOs;
 using EStore.Interfaces;
 using Microsoft.AspNetCore.Mvc;

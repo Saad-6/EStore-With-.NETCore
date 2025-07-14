@@ -18,7 +18,7 @@ public class Seed
             var navigationService = scope.ServiceProvider.GetRequiredService<INavigationService>();
             var appSettingsService = scope.ServiceProvider.GetRequiredService<IAppSettingsService>();
             var authService = scope.ServiceProvider.GetRequiredService<IAuthRepository>();
-            var layoutService = scope.ServiceProvider.GetRequiredService<ILayoutRepository>();
+            var pageService = scope.ServiceProvider.GetRequiredService<IPageService>();
             var topStripService = scope.ServiceProvider.GetRequiredService<IStripService>();
             var catalogSeedService = scope.ServiceProvider.GetRequiredService<CatalogSeedService>();
             // Seed all supported links (home/products/blog/faq...)
@@ -36,17 +36,15 @@ public class Seed
             // Seed User Roles
             await authService.SeedRolesAsync();
             
-            // Seed Home Page
-            await layoutService.SeedLayout();
-            
             // Seed Top Strip
-            await topStripService.SeedTopStrip();
+            await topStripService.SeedTopStripAsync();
             
             var path = DIRECTORY + "/" + SUB_DIRECTORY;
             // Seed Categories and Products
             await catalogSeedService.SeedProductsAndCategoriesFromJsonAsync(path);
             
-            // Seed Aboutus and T&C Pages
+            // Seed Default Pages
+            await pageService.SeedDefaultPagesAsync();
             
         }
 

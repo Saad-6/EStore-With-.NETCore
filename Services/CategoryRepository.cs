@@ -1,10 +1,9 @@
 ﻿using System.Text.Json;
-using EStore.Data;
+using EStore.DTOs;
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace EStore.Services;
 
@@ -26,6 +25,16 @@ public class CategoryRepository : ICategoryRepository
         _appSettingsService = appSettingsService;
     }
 
+    public async Task<List<SimpleCategoryDTO>> GetCategoriesByIds(List<int> categoryIds)
+    {
+        var categories = _dataContext.Categories.Where(m => categoryIds.Contains(m.Id));
+        return await categories.Select(m => new SimpleCategoryDTO
+        {
+            Id = m.Id,
+            ImageUrl = m.ThumbNailUrl,
+            Name = m.Name
+        }).ToListAsync();
+    }
     public async Task<bool> AddCategory(Category category)
     {
         try

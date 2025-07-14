@@ -1,16 +1,12 @@
-﻿using EStore.Data;
+﻿
 using EStore.DTOs;
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using EStore.Models.Products;
 using LinqToDB;
-using LinqToDB.Data;
-
-
 
 namespace EStore.Services;
-
 public class ProductRepository : IProductRepository
 {
     private readonly IAltDataContext _dbContext;
@@ -187,49 +183,53 @@ public class ProductRepository : IProductRepository
 
         return search;
     }
+    private IQueryable<SimpleProductDTO> GetSimpleProductQuery(IQueryable<ProductEntity> products)
+    {
+        var query = from product in products
+            join image in _dbContext.ProductImages
+                on product.PrimaryImageId equals image.Id into imageJoin
+            from image in imageJoin.DefaultIfEmpty()
+            select new SimpleProductDTO
+            {
+                Id = product.Id,
+                ImageUrl = image != null && image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
+                    ? image.Url
+                    : $"{_appSettingsService.BaseUrl}/{image.Url}",
+                Name = product.Name,
+                Slug = product.Slug,
+                Price = product.Price,
+                Stock = product.Stock,
+                CategoryName = _dbContext.Categories
+                    .Where(c => c.Id == product.CategoryId)
+                    .Select(c => c.Name)
+                    .FirstOrDefault() ?? "No Category Found"
+            };
+
+        return query;
+    }
 
     public async Task<List<SimpleProductDTO>> GetProductDTOs(int page = 1, int size = 10, string category = "all")
     {
         int index = (page - 1) * size;
 
-        var query = from product in _dbContext.Products
-            join image in _dbContext.ProductImages
-                on product.PrimaryImageId equals image.Id into imageJoin
-            from image in imageJoin.DefaultIfEmpty()
-            select new
-            {
-                product,
-                image,
-                CategoryName = _dbContext.Categories
-                    .Where(c => c.Id == product.CategoryId)
-                    .Select(c => c.Name)
-                    .FirstOrDefault()
-            };
+        var productQuery = _dbContext.Products.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(category) && category.ToLower() != "all")
         {
-            query = query.Where(x => x.CategoryName.ToLower() == category.ToLower());
+            productQuery = from p in productQuery
+                join c in _dbContext.Categories on p.CategoryId equals c.Id
+                where c.Name.ToLower() == category.ToLower()
+                select p;
         }
 
-        var result = await query
+        var query = GetSimpleProductQuery(productQuery);
+
+        return await query
             .Skip(index)
             .Take(size)
-            .Select(x => new SimpleProductDTO
-            {
-                Id = x.product.Id,
-                ImageUrl = x.image != null && x.image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                    ? x.image.Url
-                    : $"{_appSettingsService.BaseUrl}/{x.image.Url}",
-                Name = x.product.Name,
-                Slug = x.product.Slug,
-                Price = x.product.Price,
-                Stock = x.product.Stock,
-                CategoryName = x.CategoryName ?? "No Category Found"
-            })
             .ToListAsync();
-
-        return result;
     }
+
 
 
     public async Task<Product> GetProductById(int id)
@@ -912,6 +912,11 @@ private IQueryable<Product> GetProductQueryPaged(
         throw new NotImplementedException();
     }
 
+    public async Task<List<SimpleProductDTO>> GetProductsByIdsAsync(List<int> productIds)
+    {
+        var products =  _dbContext.Products.Where(m => productIds.Contains(m.Id));
+        return await GetSimpleProductQuery(products).ToListAsync();
+    }
     public async Task<Response> GiveReviewAsync(int productId, ReviewDTO reviewDTO)
     {
         Response response = new();

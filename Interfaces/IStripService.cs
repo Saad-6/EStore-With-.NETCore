@@ -8,7 +8,7 @@ namespace EStore.Interfaces;
 public interface IStripService
 {
     Task<Response> AddStripText(string stripText);
-    Task SeedTopStrip();
+    Task SeedTopStripAsync();
     Task<Response> UpdateStripText(string stripText, int stripTextId); 
     Task<Response> DeleteStripText(int stripTextId);
     Task<Response> UpdateStrip(TopStripEntity strip);

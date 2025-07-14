@@ -1,12 +1,10 @@
-﻿using EStore.Entities;
+using EStore.Entities;
 using FluentMigrator;
-using Microsoft.AspNetCore.Http.HttpResults;
-using static LinqToDB.Reflection.Methods.LinqToDB;
 
 namespace EStore.Schema;
 
-[Migration(2023111503)]
-public class HeroCarouselSchema : Migration
+[Migration(20250709220100)]
+public class HeroCarouselEntitySchema : Migration
 {
     public override void Up()
     {
@@ -16,7 +14,8 @@ public class HeroCarouselSchema : Migration
             .WithColumn(nameof(HeroCarouselEntity.Title)).AsString().Nullable()
             .WithColumn(nameof(HeroCarouselEntity.Subtitle)).AsString().Nullable()
             .WithColumn(nameof(HeroCarouselEntity.ButtonText)).AsString().Nullable()
-            .WithColumn(nameof(HeroCarouselEntity.HomePageSettingsId)).AsInt32().NotNullable();
+            .WithColumn(nameof(HeroCarouselEntity.ButtonUrl)).AsString().Nullable()
+            .WithColumn(nameof(HeroCarouselEntity.CarouselSectionId)).AsInt32().NotNullable();
     }
 
     public override void Down()

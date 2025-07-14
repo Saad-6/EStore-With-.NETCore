@@ -158,6 +158,7 @@ public class StoreSettingsController : ControllerBase
 
         return Ok(currency);
     }
+    
     [HttpGet("Delivery/Settings")]
     public async Task<IActionResult> GetDeliverySettings()
     {

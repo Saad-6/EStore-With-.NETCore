@@ -1,5 +1,4 @@
-﻿using EStore.Data;
-using EStore.DTOs;
+﻿
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
@@ -7,7 +6,6 @@ using EStore.Models.Basket;
 using EStore.Models.Order;
 using EStore.Models.User;
 using LinqToDB;
-using LinqToDB.Data;
 
 namespace EStore.Services;
 

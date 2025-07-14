@@ -1,9 +1,8 @@
 ﻿
-
-using EStore.Code;
 using EStore.Models;
 using LinqToDB.Mapping;
 using System.Text.RegularExpressions;
+using EStore.Utility;
 
 namespace EStore.Entities;
 
@@ -69,12 +68,12 @@ public class UserEntity
 
     public void HashPassword(string password)
     {
-        Password = PasswordHelper.HashPassword(password);
+        Password = Helper.HashPassword(password);
     }
 
     public bool VerifyPassword(string password)
     {
-        return PasswordHelper.VerifyPassword(password, Password);
+        return Helper.VerifyPassword(password, Password);
     }
 
     private bool IsValidEmail(string email)

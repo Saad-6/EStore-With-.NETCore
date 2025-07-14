@@ -11,16 +11,18 @@ public interface IAltDataContext : IDataContext // Inherit from IDataContext for
     ITable<FAQEntity> FAQs { get; }
     ITable<SEOEntity> SEOs { get; }
     ITable<IconEntity> Icons { get; }
+    
+     ITable<BlogSectionEntity> BlogSections { get; }
+     ITable<GridSectionEntity> GridSections { get; }
+     ITable<ReviewSectionEntity> ReviewSections { get; }
+     ITable<CarouselSectionEntity> CarouselSections { get; }
     ITable<LinkEntity> Links { get; }
     ITable<UserEntity> Users { get; }
     ITable<FontEntity> Fonts { get; }
     ITable<RoleEntity> Roles { get; }
     ITable<PageEntity> Pages { get; }
-    ITable<CityEntity> Cities { get; }
-    ITable<StateEntity> States { get; }
     ITable<OrderEntity> Orders { get; }
     ITable<FooterEntity> Footers { get; }
-    ITable<RegionEntity> Regions { get; }
     ITable<ReviewEntity> Reviews { get; }
     ITable<ProductEntity> Products { get; }
     ITable<VariantEntity> Variants { get; }
@@ -29,23 +31,19 @@ public interface IAltDataContext : IDataContext // Inherit from IDataContext for
     ITable<DiscountEntity> Discounts { get; }
     ITable<CartItemEntity> CartItems { get; }
     ITable<CurrencyEntity> Currencies { get; }
+    ITable<GridContentEntity> GridContent { get; }
     ITable<CategoryEntity> Categories { get; }
     ITable<StripTextEntity> StripTexts { get; }
     ITable<UserQueryEntity> UserQueries { get; }
     ITable<NavigationEntity> Navigations { get; }
     ITable<BaseLayoutEntity> BaseLayouts { get; }
     ITable<DeliveryEntity> DeliverySettings { get; }
-    ITable<NewArrivalsEntity> NewArrivals { get; }
     ITable<ProductImageEntity> ProductImages { get; }
     ITable<StoreSettingsEntity> StoreSettings { get; }
     ITable<VariantOptionEntity> VariantOptions { get; }
-    ITable<HeroCarouselEntity> HomePageCarousels { get; }
+    ITable<HeroCarouselEntity> HeroCarousels { get; }
     ITable<PaymentGatewayEntity> PaymentGateways { get; }
-    ITable<HomePageLayoutEntity> HomePageLayouts { get; }
-    ITable<SimpleCategoryEntity> HomePageCategories { get; }
     ITable<SelectedVariantEntity> SelectedVariants { get; }
-    ITable<FeauturedProductEntity> FeaturedProducts { get; }
-    ITable<HomePageSettingsEntity> HomePageSettings { get; }
     ITable<EmailConfigurationEntity> EmailConfiguration { get; }
     
      Task<DataConnectionTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

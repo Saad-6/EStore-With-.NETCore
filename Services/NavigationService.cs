@@ -1,10 +1,9 @@
-﻿using EStore.Data;
+﻿
 using EStore.DTOs;
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
-using Response = EStore.Models.Response;
 
 namespace EStore.Services;
 
@@ -13,7 +12,7 @@ public class NavigationService : INavigationService
     private readonly IAltDataContext _context;
     private readonly ILogRepository _logger;
     private readonly IStaticIdsService _staticIds;
-    Response response;
+    Response response = new();
 
     public NavigationService(IAltDataContext context, ILogRepository logger, IStaticIdsService staticIds)
     {

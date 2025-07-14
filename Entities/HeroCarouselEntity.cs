@@ -5,6 +5,7 @@ namespace EStore.Entities;
 [Table(Name = "HeroCarouselEntity")]
 public class HeroCarouselEntity
 {
+    
     [PrimaryKey, Identity]
     [Column(Name = "Id")]
     public int? Id { get; set; }
@@ -20,7 +21,10 @@ public class HeroCarouselEntity
 
     [Column(Name = "ButtonText"), Nullable]
     public string? ButtonText { get; set; }
+    
+    [Column(Name = "ButtonUrl"), Nullable]
+    public string? ButtonUrl { get; set; }
 
-    [Column(Name = "HomePageSettingsId"), NotNull]
-    public int HomePageSettingsId { get; set; }
+    [Column(Name = "CarouselSectionId"), NotNull]
+    public int CarouselSectionId { get; set; }
 }

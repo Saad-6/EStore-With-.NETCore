@@ -4,8 +4,6 @@ using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
-using LinqToDB.Data;
-
 
 namespace EStore.Services;
 
@@ -16,7 +14,7 @@ public class FooterService : IFooterService
     private readonly ILogRepository _logger;
     private readonly IStaticIdsService _staticIds;
     private readonly IAppSettingsService _appSettings;
-    Response response = new Response();
+    Response response = new();
     public FooterService(IAltDataContext context,
         ILinkService linkService,
         ILogRepository logger,

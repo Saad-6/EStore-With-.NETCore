@@ -1,8 +1,7 @@
-﻿using EStore.Code;
+﻿
 using EStore.Interfaces;
 using EStore.Models;
 using EStore.Models.Products;
-using EStore.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

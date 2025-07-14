@@ -1,8 +1,7 @@
-﻿using EStore.Data;
+﻿
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
-using LinqToDB.Data;
 
 
 namespace EStore.Services;

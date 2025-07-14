@@ -104,10 +104,6 @@ namespace EStore.Services
                     if(! await _dataContext.Currencies.AnyAsync())
                     {
                         var currencyName = Helper.GetCurrencyNameBySymbol(model.Currency, Helper.CURRENCIES_PATH);
-                        Console.WriteLine("Before insert:");
-                        Console.WriteLine($"Currency: {model.Currency}");
-                        Console.WriteLine($"CurrencyName: {currencyName}");
-                        Console.WriteLine($"LeftOriented: {model.CurrencyLeftOriented}");
 
                         var currencyId = await _dataContext.InsertWithInt32IdentityAsync(new CurrencyEntity
                         {

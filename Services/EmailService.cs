@@ -1,11 +1,10 @@
-﻿using EStore.Data;
+﻿
 using EStore.Entities;
 using EStore.Interfaces;
 using EStore.Models;
 using LinqToDB;
 using System.Net.Mail;
 using System.Net;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 namespace EStore.Services;

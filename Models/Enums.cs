@@ -6,10 +6,29 @@ public enum Operation
     Add,
     Update
 }
+public enum GridType
+{
+    Featured = 1,
+    Latest = 2,
+    MostPopular = 3,
+    Category = 4,
+    Search = 5
+}
+public enum SectionType
+{
+    Grid = 1,
+    Blog = 2,
+    Carousel = 3,
+    Review = 4,
+    Html = 5,
+    Form = 6,
+    Mixed = 7 // For sections with multiple component types
+}
 public enum PageType
 {
     BlogPost = 0,
-    StaticPage = 1
+    StaticPage = 1,
+    HomePage = 2,
 }
 
 public enum OrderType
