@@ -82,10 +82,11 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseCors(policy => policy
-        .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>())
+        .WithOrigins("http://localhost:3000", "https://localhost:3000") // or your production frontend URLs
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials());
+
 }
 
 
