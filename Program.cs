@@ -48,6 +48,8 @@ builder.Services.AddFluentMigratorCore()
         .ScanIn(AppDomain.CurrentDomain.GetAssemblies()).For.Migrations())  // Scan for migrations in the current assembly
     .AddLogging(lb => lb.AddFluentMigratorConsole());
 
+builder.WebHost.UseUrls("http://0.0.0.0:5000");
+
 var app = builder.Build();
 
 // Run migrations on startup
