@@ -17,21 +17,26 @@ jobs:
           # --- Configuration Variables ---
           # Define the root directory where your Git repository is cloned on the server.
           # THIS IS CRITICAL: Ensure this path points to your actual Git clone, not just the publish folder.
+         
           APP_SOURCE_DIR="~/EStore-With-.NETCore" # Adjust this if your git clone is elsewhere
           
           # Define the path to your .NET project file (.csproj) relative to APP_SOURCE_DIR.
           # Example: If EStore.csproj is directly in APP_SOURCE_DIR, use "$APP_SOURCE_DIR/EStore.csproj"
           # If it's in a subfolder like 'EStore', use "$APP_SOURCE_DIR/EStore/EStore.csproj"
+         
           PROJECT_FILE_PATH="$APP_SOURCE_DIR/EStore.csproj" # <--- IMPORTANT: Adjust this path based on your exact structure
           
           # Define the target directory where the published application will reside.
           # This should ideally be separate from your source code folder.
+          
           PUBLISH_TARGET_DIR="$APP_SOURCE_DIR/publish" 
           
           # Define the name of the main executable DLL after publishing
+          
           EXECUTABLE_DLL="EStore.dll"
           
           # Define your tmux session name
+          
           TMUX_SESSION_NAME="estore"
 
           # --- Deployment Logic ---
@@ -47,7 +52,7 @@ jobs:
           echo "Pulling latest changes from Git repository..."
           # Ensure your server's Git client is configured to pull from your repository
           # (e.g., SSH keys set up for private repos).
-          git pull origin main # <--- THIS IS THE KEY: pulls the latest code from GitHub!
+          git pull # <--- THIS IS THE KEY: pulls the latest code from GitHub!
                                # Adjust 'origin' and 'main' if your remote/branch names are different (e.g., 'master')
           if [ $? -ne 0 ]; then
               echo "Error: git pull failed. Check server's git configuration and connectivity."
