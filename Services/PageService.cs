@@ -1076,6 +1076,7 @@ public class PageService : IPageService
                 case SectionType.Carousel:
                     var carouselSection = await _dataContext.CarouselSections.FirstOrDefaultAsync(s => s.Id == sectionId);
                     if (carouselSection == null) throw new Exception("Carousel section not found");
+                    
                     carouselSection.DisplayOrder = section.DisplayOrder;
                     carouselSection.IsVisible = section.IsVisible;
                     carouselSection.CssClasses = section.CssClasses;
@@ -1086,14 +1087,61 @@ public class PageService : IPageService
                     carouselSection.ShowArrows = section.Carousel.ShowArrows;
                     carouselSection.Height = section.Carousel.Height;
                     await _dataContext.UpdateAsync(carouselSection);
-
-                    // update heroes: delete old and add new
+                    
+                    // Smart merge strategy for carousel items
                     var existingHeroes = await _dataContext.HeroCarousels.Where(h => h.CarouselSectionId == sectionId).ToListAsync();
-                    foreach (var hero in existingHeroes)
-                        await _dataContext.DeleteAsync(hero);
-                    if (section.Carousel.Items != null)
+                    var incomingItems = section?.Carousel?.Items ?? new List<HeroCarouselDTO>();
+                    
+                    // REMOVAL HANDLING: Find items that exist in DB but not in incoming request
+                    var incomingIds = incomingItems.Where(i => i.Id.HasValue).Select(i => i.Id.Value).ToList();
+                    var heroesToDelete = existingHeroes.Where(h =>  h.Id != null && !incomingIds.Contains(h.Id.Value)).ToList();
+                    
+                    // Delete removed items and their images (this handles your removal case)
+                    foreach (var hero in heroesToDelete)
                     {
-                        foreach (var item in section.Carousel.Items)
+                        if (!string.IsNullOrEmpty(hero.ImageUrl))
+                        {
+                            _fileHandler.DeleteFile(hero.ImageUrl); // Clean up image file
+                        }
+                        await _dataContext.DeleteAsync(hero); // Remove from database
+                    }
+                    
+                    // Process incoming items
+                    foreach (var item in incomingItems)
+                    {
+                        if (item.Id.HasValue) // Update existing
+                        {
+                            var existingHero = existingHeroes.FirstOrDefault(h => h.Id == item.Id.Value);
+                            if (existingHero != null)
+                            {
+                                // Update properties
+                                existingHero.Title = item.Title;
+                                existingHero.Subtitle = item.Subtitle;
+                                existingHero.ButtonText = item.ButtonText;
+                                existingHero.ButtonUrl = item.ButtonUrl;
+                                
+                                // Handle image update only if new file provided
+                                if (item.ImageFile != null)
+                                {
+                                    // Delete old image if exists
+                                    if (!string.IsNullOrEmpty(existingHero.ImageUrl))
+                                    {
+                                        _fileHandler.DeleteFile(existingHero.ImageUrl);
+                                    }
+                                    
+                                    // Save new image
+                                    var result = await _fileHandler.SaveFileAsync(item.ImageFile, DIRECTORY, SUB_DIRECTORY);
+                                    if (result.Success)
+                                    {
+                                        existingHero.ImageUrl = (string)result.Data;
+                                    }
+                                }
+                                // If no new file, keep existing ImageUrl (preserve existing image)
+                                
+                                await _dataContext.UpdateAsync(existingHero);
+                            }
+                        }
+                        else // Create new
                         {
                             var hero = new HeroCarouselEntity
                             {
@@ -1104,6 +1152,16 @@ public class PageService : IPageService
                                 ButtonText = item.ButtonText,
                                 ButtonUrl = item.ButtonUrl
                             };
+                            
+                            if (item.ImageFile != null)
+                            {
+                                var result = await _fileHandler.SaveFileAsync(item.ImageFile, DIRECTORY, SUB_DIRECTORY);
+                                if (result.Success)
+                                {
+                                    hero.ImageUrl = (string)result.Data;
+                                }
+                            }
+                            
                             await _dataContext.InsertAsync(hero);
                         }
                     }

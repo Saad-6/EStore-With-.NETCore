@@ -14,14 +14,23 @@ public class EmailService : IEmailService
     private readonly IAltDataContext _dataContext;
     private readonly IStaticIdsService _staticIds;
     private readonly ILogRepository _logger;
+    private readonly IAppSettingsService _appSettingsService;
     private readonly  IRepository<StoreSettingsEntity> _storeSettings;
     Response response = new();
-    public EmailService(IAltDataContext dataContext, IStaticIdsService staticIdsService, ILogRepository logger, IRepository<StoreSettingsEntity> storeSettings)
+    public EmailService(
+        IAltDataContext dataContext,
+        IStaticIdsService staticIdsService,
+        ILogRepository logger,
+        IRepository<StoreSettingsEntity> storeSettings,
+        IAppSettingsService appSettingsService
+        )
+    
     {
         _dataContext = dataContext;
         _staticIds =  staticIdsService;
         _logger = logger;
         _storeSettings = storeSettings;
+        _appSettingsService = appSettingsService;
     }
 
     public async Task<EmailConfiguration> GetCredentialsAsync()
@@ -110,6 +119,20 @@ public class EmailService : IEmailService
         return await SendMail(email, subject, body, isHtml: true);
     }
 
+    public async Task DisableSmtpEmailAsync()
+    {
+        var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
+        var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == emailConfigId);
+        if( emailConfig == null)
+        {
+            return;
+        }
+        await _dataContext.DeleteAsync(emailConfig);
+        var settings = await _appSettingsService.GetGeneralSettingsAsync();
+        settings.IsEmailSetupComplete = false;
+        await _dataContext.UpdateAsync(settings);
+
+    }
     public async Task<Response> SendOTPAsync(string email)
     {
         try

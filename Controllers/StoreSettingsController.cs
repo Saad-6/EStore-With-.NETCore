@@ -57,6 +57,8 @@ public class StoreSettingsController : ControllerBase
         return Ok(settings);
     }
 
+    
+    
     // Get Email Settings
     [Authorize(Roles = "Admin")]
     [HttpGet("Email")]
@@ -95,6 +97,16 @@ public class StoreSettingsController : ControllerBase
 
         return BadRequest(response.Error);
     }
+    
+    // Get Email Settings
+    [Authorize(Roles = "Admin")]
+    [HttpPost("Email/Disable")]
+    public async Task<IActionResult> DisableEmailSettings()
+    {
+        await _emailService.DisableSmtpEmailAsync();
+        return Ok();
+    }
+    
     
     // Create/Update General Store Settings GET/UPDATE ( URL(Domain), Logo, Favicon, Google Fonts API, SIte Name etc..
 
