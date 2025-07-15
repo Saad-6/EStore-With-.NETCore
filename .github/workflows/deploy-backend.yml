@@ -1,0 +1,32 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches:
+      - main  # or whatever branch you deploy from
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Connect and deploy .NET app
+      uses: appleboy/ssh-action@master
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: root
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        script: |
+          cd ~/EStore-With-.NETCore/publish
+
+          # Kill any currently running app in the tmux session
+          tmux send-keys -t estore C-c
+
+          # Wait just in case
+          sleep 2
+
+          # Rebuild and rerun (adjust if you need to rebuild elsewhere)
+          dotnet publish ../EStore.csproj -c Release -o ./publish
+
+          # Restart app in tmux
+          tmux send-keys -t estore "dotnet EStore.dll" C-m
