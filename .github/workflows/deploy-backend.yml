@@ -38,5 +38,12 @@ jobs:
           rm -rf $PUBLISH_DIR/*
           dotnet publish ./EStore.csproj -c Release -o $PUBLISH_DIR
 
+          echo "Copying static files from $PROJECT_DIR/StaticFiles to $PUBLISH_DIR/StaticFiles..."
+          # The 'mkdir -p' ensures the target 'StaticFiles' directory exists in 'publish'
+          mkdir -p "$PUBLISH_DIR/StaticFiles" 
+          # Copy all contents of the source StaticFiles directory to the target StaticFiles directory in publish
+          cp -r "$PROJECT_DIR/StaticFiles/"* "$PUBLISH_DIR/StaticFiles/"
+
+
           # Run again in tmux
           tmux send-keys -t $TMUX_NAME "cd $PUBLISH_DIR && dotnet $DLL_NAME" C-m
