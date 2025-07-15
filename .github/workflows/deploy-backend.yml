@@ -2,87 +2,96 @@ name: Deploy Backend
 on:
   push:
     branches:
-      - main  # or whatever branch you deploy from
+      - main
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
     - name: Connect and deploy .NET app (via SSH)
-      uses: appleboy/ssh-action@master # Or a specific tag like v0.1.9 for stability
+      uses: appleboy/ssh-action@master # Or a specific tag like v0.1.9
       with:
         host: ${{ secrets.SSH_HOST }}
         username: root
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
           # --- Configuration Variables ---
-          # Define the root directory where your Git repository is cloned on the server.
-          # THIS IS CRITICAL: Ensure this path points to your actual Git clone, not just the publish folder.
-         
-          APP_SOURCE_DIR="~/EStore-With-.NETCore" # Adjust this if your git clone is elsewhere
-          
-          # Define the path to your .NET project file (.csproj) relative to APP_SOURCE_DIR.
-          # Example: If EStore.csproj is directly in APP_SOURCE_DIR, use "$APP_SOURCE_DIR/EStore.csproj"
-          # If it's in a subfolder like 'EStore', use "$APP_SOURCE_DIR/EStore/EStore.csproj"
-         
-          PROJECT_FILE_PATH="$APP_SOURCE_DIR/EStore.csproj" # <--- IMPORTANT: Adjust this path based on your exact structure
-          
-          # Define the target directory where the published application will reside.
-          # This should ideally be separate from your source code folder.
-          
-          PUBLISH_TARGET_DIR="$APP_SOURCE_DIR/publish" 
-          
-          # Define the name of the main executable DLL after publishing
-          
+          APP_SOURCE_DIR="~/EStore-With-.NETCore" 
+          PROJECT_FILE_PATH="$APP_SOURCE_DIR/EStore.csproj" 
+          PUBLISH_TARGET_DIR="$APP_SOURCE_DIR/publish"
           EXECUTABLE_DLL="EStore.dll"
-          
-          # Define your tmux session name
-          
           TMUX_SESSION_NAME="estore"
+          
+          # IMPORTANT: Replace with the actual URL of your Git repository
+          GIT_REPO_URL="https://github.com/Saad-6/EStore-With-.NETCore.git" # Confirmed from your git pull output
 
           # --- Deployment Logic ---
 
-          # 1. Change to the application's source directory and pull the latest changes
+          # 1. Change to the application's source directory
           echo "Changing to application source directory: $APP_SOURCE_DIR"
-          if [ ! -d "$APP_SOURCE_DIR" ]; then
-              echo "Error: Application source directory $APP_SOURCE_DIR does not exist. Please check APP_SOURCE_DIR variable."
-              exit 1
-          fi
-          cd "$APP_SOURCE_DIR"
-          
-          echo "Pulling latest changes from Git repository..."
-          # Ensure your server's Git client is configured to pull from your repository
-          # (e.g., SSH keys set up for private repos).
-          git pull # <--- THIS IS THE KEY: pulls the latest code from GitHub!
-                               # Adjust 'origin' and 'main' if your remote/branch names are different (e.g., 'master')
-          if [ $? -ne 0 ]; then
-              echo "Error: git pull failed. Check server's git configuration and connectivity."
-              exit 1
-          fi
-          echo "Git pull successful."
+          mkdir -p "$APP_SOURCE_DIR" # Ensure target directory exists
+          cd "$APP_SOURCE_DIR" || { echo "Error: Cannot change to $APP_SOURCE_DIR. Exiting."; exit 1; }
 
-          # 2. Ensure the tmux session exists, create it if it doesn't
+          # --- DIAGNOSTIC START ---
+          echo "Current working directory as seen by the script:"
+          pwd
+          echo "Contents of the current directory (including hidden files):"
+          ls -la .
+          echo "--- DIAGNOSTIC END ---"
+
+          # 2. Check Git repository validity and pull/clone as necessary
+          echo "Checking Git repository status..."
+          if git status &> /dev/null; then # This redirects output to /dev/null for a cleaner check
+              # It is a valid Git repository, proceed with pull
+              echo "Git repository is valid. Pulling latest changes..."
+              git pull origin main # Adjust 'origin' and 'main' if needed
+              if [ $? -ne 0 ]; then
+                  echo "Error: git pull failed. This might be due to authentication, local changes, or incorrect branch/remote."
+                  echo "Attempting to reset and pull again (WARNING: may discard local changes)."
+                  git reset --hard origin/main # Discard local changes and reset to remote state
+                  git clean -fd # Remove untracked files/directories
+                  git pull origin main # Try pulling again
+                  if [ $? -ne 0 ]; then
+                      echo "Critical Error: git pull failed even after reset. Manual intervention may be required."
+                      exit 1
+                  fi
+              fi
+              echo "Git pull successful."
+          else
+              # It's not a valid Git repository, or it's corrupted. Re-clone.
+              echo "Not a valid Git repository according to 'git status'. Deleting existing content and performing a fresh clone..."
+              # !!! WARNING !!! This will delete all files in APP_SOURCE_DIR before cloning.
+              rm -rf "$APP_SOURCE_DIR"/* "$APP_SOURCE_DIR"/.[!.]* echo "Attempting git clone from $GIT_REPO_URL..."
+              git clone "$GIT_REPO_URL" . # Clone into the current directory (APP_SOURCE_DIR)
+              if [ $? -ne 0 ]; then
+                  echo "Error: Initial git clone failed. Please ensure:
+                  - '$GIT_REPO_URL' is correct.
+                  - Your server has the necessary credentials/SSH keys to access this repository."
+                  exit 1
+              fi
+              echo "Repository cloned successfully into $APP_SOURCE_DIR."
+          fi
+
+          # 3. Ensure the tmux session exists, create it if it doesn't
           tmux has-session -t "$TMUX_SESSION_NAME" || tmux new -s "$TMUX_SESSION_NAME" -d
 
-          # 3. Kill any currently running app in the tmux session
+          # 4. Kill any currently running app in the tmux session
           tmux send-keys -t "$TMUX_SESSION_NAME" C-c
-          sleep 3 # Give the app a bit more time to shut down gracefully
+          sleep 3
 
-          # 4. Clean the publish directory before publishing to ensure a fresh deployment
+          # 5. Clean the publish directory before publishing
           echo "Cleaning publish directory: $PUBLISH_TARGET_DIR"
           rm -rf "$PUBLISH_TARGET_DIR"/*
-          mkdir -p "$PUBLISH_TARGET_DIR" # Re-create the directory if rm -rf removed it completely
+          mkdir -p "$PUBLISH_TARGET_DIR"
 
-          # 5. Publish the .NET application from the updated source code
+          # 6. Publish the .NET application
           echo "Publishing .NET application from $PROJECT_FILE_PATH to $PUBLISH_TARGET_DIR"
-          # Ensure dotnet SDK is installed on your server for this command to work
           dotnet publish "$PROJECT_FILE_PATH" -c Release -o "$PUBLISH_TARGET_DIR"
           if [ $? -ne 0 ]; then
-              echo "Error: dotnet publish failed. Check project path and dependencies."
+              echo "Error: dotnet publish failed. Check project path and .NET SDK installation on server."
               exit 1
           fi
-          echo "dotnet publish successful."
 
-          # 6. Restart the app in the tmux session
+          # 7. Restart the app in the tmux session
           echo "Starting application in tmux session: $TMUX_SESSION_NAME"
           tmux send-keys -t "$TMUX_SESSION_NAME" "cd $PUBLISH_TARGET_DIR && dotnet $EXECUTABLE_DLL" C-m
           echo "Deployment complete!"
