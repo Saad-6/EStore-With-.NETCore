@@ -7,77 +7,77 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-    - name: Connect and deploy .NET app
-      uses: appleboy/ssh-action@master # Consider using a specific tag (e.g., v0.1.9) instead of 'master' for stability
+    - name: Connect and deploy .NET app (via SSH)
+      uses: appleboy/ssh-action@master # Or a specific tag like v0.1.9 for stability
       with:
         host: ${{ secrets.SSH_HOST }}
-        username: root # It's generally safer to use a dedicated user with specific sudo permissions rather than root.
+        username: root
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
           # --- Configuration Variables ---
-          # Define the root directory of your application on the server
-
-          APP_ROOT_DIR="~/EStore-With-.NETCore"
-
-          # Define the path to your .NET project file (.csproj)
-          # Adjust this path based on your actual project structure.
-          # Example: If EStore.csproj is directly in APP_ROOT_DIR, use "$APP_ROOT_DIR/EStore.csproj"
-          # If it's in a subfolder like 'EStore', use "$APP_ROOT_DIR/EStore/EStore.csproj"
-         
-          PROJECT_FILE_PATH="$APP_ROOT_DIR/EStore.csproj"
-         
-          # Define the target directory where the published application will reside
-         
-          PUBLISH_TARGET_DIR="$APP_ROOT_DIR/publish"
-         
+          # Define the root directory where your Git repository is cloned on the server.
+          # THIS IS CRITICAL: Ensure this path points to your actual Git clone, not just the publish folder.
+          APP_SOURCE_DIR="~/EStore-With-.NETCore" # Adjust this if your git clone is elsewhere
+          
+          # Define the path to your .NET project file (.csproj) relative to APP_SOURCE_DIR.
+          # Example: If EStore.csproj is directly in APP_SOURCE_DIR, use "$APP_SOURCE_DIR/EStore.csproj"
+          # If it's in a subfolder like 'EStore', use "$APP_SOURCE_DIR/EStore/EStore.csproj"
+          PROJECT_FILE_PATH="$APP_SOURCE_DIR/EStore.csproj" # <--- IMPORTANT: Adjust this path based on your exact structure
+          
+          # Define the target directory where the published application will reside.
+          # This should ideally be separate from your source code folder.
+          PUBLISH_TARGET_DIR="$APP_SOURCE_DIR/publish" 
+          
           # Define the name of the main executable DLL after publishing
-          # This is usually the same as your project name, e.g., EStore.dll for EStore.csproj
-         
           EXECUTABLE_DLL="EStore.dll"
-         
+          
           # Define your tmux session name
-         
           TMUX_SESSION_NAME="estore"
 
           # --- Deployment Logic ---
 
-          # 1. Ensure the tmux session exists, create it if it doesn't
-          # This makes the script more robust if the session was accidentally killed
-         
+          # 1. Change to the application's source directory and pull the latest changes
+          echo "Changing to application source directory: $APP_SOURCE_DIR"
+          if [ ! -d "$APP_SOURCE_DIR" ]; then
+              echo "Error: Application source directory $APP_SOURCE_DIR does not exist. Please check APP_SOURCE_DIR variable."
+              exit 1
+          fi
+          cd "$APP_SOURCE_DIR"
+          
+          echo "Pulling latest changes from Git repository..."
+          # Ensure your server's Git client is configured to pull from your repository
+          # (e.g., SSH keys set up for private repos).
+          git pull origin main # <--- THIS IS THE KEY: pulls the latest code from GitHub!
+                               # Adjust 'origin' and 'main' if your remote/branch names are different (e.g., 'master')
+          if [ $? -ne 0 ]; then
+              echo "Error: git pull failed. Check server's git configuration and connectivity."
+              exit 1
+          fi
+          echo "Git pull successful."
+
+          # 2. Ensure the tmux session exists, create it if it doesn't
           tmux has-session -t "$TMUX_SESSION_NAME" || tmux new -s "$TMUX_SESSION_NAME" -d
 
-          # 2. Kill any currently running app in the tmux session
-          # Send Ctrl+C to stop the process gracefully
-         
+          # 3. Kill any currently running app in the tmux session
           tmux send-keys -t "$TMUX_SESSION_NAME" C-c
-         
-          # Give the app a moment to shut down
-         
-          sleep 2
+          sleep 3 # Give the app a bit more time to shut down gracefully
 
-          # 3. Clean the publish directory to ensure a fresh deployment
-          # This removes all old published files, preventing conflicts
-         
+          # 4. Clean the publish directory before publishing to ensure a fresh deployment
           echo "Cleaning publish directory: $PUBLISH_TARGET_DIR"
-      
           rm -rf "$PUBLISH_TARGET_DIR"/*
+          mkdir -p "$PUBLISH_TARGET_DIR" # Re-create the directory if rm -rf removed it completely
 
-          # 4. Create the publish directory if it doesn't exist
-      
-          mkdir -p "$PUBLISH_TARGET_DIR"
-
-          # 5. Publish the .NET application
-          # This command builds your app and places the runnable files into PUBLISH_TARGET_DIR
-      
+          # 5. Publish the .NET application from the updated source code
           echo "Publishing .NET application from $PROJECT_FILE_PATH to $PUBLISH_TARGET_DIR"
-      
+          # Ensure dotnet SDK is installed on your server for this command to work
           dotnet publish "$PROJECT_FILE_PATH" -c Release -o "$PUBLISH_TARGET_DIR"
+          if [ $? -ne 0 ]; then
+              echo "Error: dotnet publish failed. Check project path and dependencies."
+              exit 1
+          fi
+          echo "dotnet publish successful."
 
           # 6. Restart the app in the tmux session
-          # Change directory into the publish folder and then run the DLL
-      
           echo "Starting application in tmux session: $TMUX_SESSION_NAME"
-      
           tmux send-keys -t "$TMUX_SESSION_NAME" "cd $PUBLISH_TARGET_DIR && dotnet $EXECUTABLE_DLL" C-m
-      
           echo "Deployment complete!"
