@@ -163,8 +163,12 @@ public class PageService : IPageService
 
                 var gridContents = await _dataContext.GridContent
                     .Where(m=>m.GridSectionId == s.Id).ToListAsync();
-                sectionDto.GridSection.GridContents.Products = await _productService.GetProductsByIdsAsync(gridContents.Select(m=>m.ProductId ?? 0).ToList());
-                sectionDto.GridSection.GridContents.Categories = await _categoryService.GetCategoriesByIds(gridContents.Select(m=>m.CategoryId ?? 0).ToList());
+                sectionDto.GridSection.GridContents.Products = await _productService
+                    .GetProductsByIdsAsync(gridContents.Select(m=>m.ProductId ?? 0).
+                        ToList());
+                sectionDto.GridSection.GridContents.Categories = await _categoryService
+                    .GetCategoriesByIds(gridContents.Select(m=>m.CategoryId ?? 0)
+                        .ToList());
                 
                 // Add to sections list
                 sections.Add(sectionDto);
@@ -187,12 +191,13 @@ public class PageService : IPageService
                 // get hero items
                 if (carouselSection?.Id != null)
                 {
+                    var settings = await _appSettings.GetGeneralSettingsAsync();
                     var items = await _dataContext.HeroCarousels
                         .Where(h => h.CarouselSectionId == carouselSection.Id)
                         .Select(h => new HeroCarouselDTO
                         {
                             Id = h.Id,
-                            ImageUrl = h.ImageUrl,
+                            ImageUrl = h.ImageUrl.StartsWith("/") ? settings.URL + h.ImageUrl : settings.URL + "/" + h.ImageUrl,
                             Title = h.Title,
                             Subtitle = h.Subtitle,
                             ButtonText = h.ButtonText,
