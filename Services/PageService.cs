@@ -197,7 +197,7 @@ public class PageService : IPageService
                         .Select(h => new HeroCarouselDTO
                         {
                             Id = h.Id,
-                            ImageUrl = "/" + h.ImageUrl,//h.ImageUrl.StartsWith("/") ? settings.URL + h.ImageUrl : settings.URL + "/" + h.ImageUrl,
+                            ImageUrl = h.ImageUrl.StartsWith("/") ? settings.URL + h.ImageUrl : settings.URL + "/" + h.ImageUrl,
                             Title = h.Title,
                             Subtitle = h.Subtitle,
                             ButtonText = h.ButtonText,
