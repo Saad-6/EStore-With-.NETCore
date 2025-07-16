@@ -31,6 +31,8 @@ public static class ServiceExtensions
         services.AddTransient<MigrationExtension>(); 
         services.AddScoped<ILinkService,LinkService>();
         services.AddScoped<IFontService,FontService>();
+        services.AddScoped<IFaqService,FaqService>();
+        services.AddScoped<IReviewService,ReviewService>();
         services.AddScoped<IPageService, PageService>();
         services.AddScoped<IFileHandler, FileHandler>();
         services.AddScoped<IStripService,StripService>();

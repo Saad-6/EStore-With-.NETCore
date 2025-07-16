@@ -173,17 +173,16 @@ public class ProductRepository : IProductRepository
      .ToListAsync();
     }
   
-    public async Task<List<Product>> Search(string query, int page = 1, int size = 10)
+    public async Task<List<SimpleProductDTO>> Search(string query, int page = 1, int size = 10)
     {
-        var search = await GetProductsByName(query, page, size);
-        if (search == null || search.Count > 0)
-        {
-            search = await GetProductsByDescription(query, page, size);
-        }
+        var search = _dbContext.Products.AsQueryable();
+        search = search.Where(m=>m.Name.Contains(query) || m.Description.Contains(query));
+        var products = await GetSimpleProductQuery(search)
+            .Skip((page - 1) * size).Take(size).ToListAsync();
 
-        return search;
+        return products;
     }
-    private IQueryable<SimpleProductDTO> GetSimpleProductQuery(IQueryable<ProductEntity> products)
+    public IQueryable<SimpleProductDTO> GetSimpleProductQuery(IQueryable<ProductEntity> products)
     {
         var query = from product in products
             join image in _dbContext.ProductImages
@@ -396,9 +395,9 @@ private IQueryable<Product> GetProductQueryPaged(
                 seoId = await _dbContext.InsertWithInt32IdentityAsync(new SEOEntity
                 {
                     MetaTitle = product.SEO.MetaTitle,
-                    MetaDescription = product.SEO.MetaDescription,
-                    MetaKeywords = product.SEO.MetaKeywords,
-                    CanonicalUrl = product.SEO.CanonicalUrl,
+                    MetaDescription = product.SEO?.MetaDescription ?? "Meta Description",
+                    MetaKeywords = product.SEO?.MetaKeywords ?? "Meta KEywords",
+                    CanonicalUrl = product.SEO?.CanonicalUrl ?? "https://localhost:3000",
                 });
             }
 

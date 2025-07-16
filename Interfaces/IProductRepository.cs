@@ -8,11 +8,12 @@ namespace EStore.Interfaces;
 public interface IProductRepository
 {
     Task<Response> GiveReviewAsync(int productId, ReviewDTO reviewDTO);
+    IQueryable<SimpleProductDTO> GetSimpleProductQuery(IQueryable<ProductEntity> products);
     Task<Response> SaveAsync(ProductAPI product);
     Task<Response> DeleteAsync(int productId);
     Task<Response> UpdateAsync(ProductAPI product);
     Task<List<Product>> GetAllAsync(int page = 1, int size = 10, string category = "all", decimal? startPrice = null, decimal? endprice = null);
-    Task<List<Product>> Search(string query, int page = 1, int size = 10);
+    Task<List<SimpleProductDTO>> Search(string query, int page = 1, int size = 10);
     Task<List<SimpleProductDTO>> GetProductsByIdsAsync(List<int> productIds);
     Task<Product> GetProductById(int id);
     Task<Product> GetProductBySku(string sku);
