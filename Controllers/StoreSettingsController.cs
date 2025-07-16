@@ -73,7 +73,7 @@ public class StoreSettingsController : ControllerBase
 
     // Create/Update Email Settings
     [Authorize(Roles = "Admin")]
-    [HttpPost("Email/settinngs")]
+    [HttpPost("Email/settings")]
     public async Task<IActionResult> CreateOrUpdateEmailSettings([FromBody] EmailConfiguration emailConfiguration, string operation)
     {
         if(emailConfiguration == null)
@@ -103,7 +103,7 @@ public class StoreSettingsController : ControllerBase
     [HttpPost("Email/Disable")]
     public async Task<IActionResult> DisableEmailSettings()
     {
-        await _emailService.DisableSmtpEmailAsync();
+        await _appSettingsService.DisableSmtpEmailAsync();
         return Ok();
     }
     

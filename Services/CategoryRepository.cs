@@ -17,12 +17,53 @@ public class CategoryRepository : ICategoryRepository
     private const string SUB_DIRECTORY = "images/categories";
     private readonly IAppSettingsService _appSettingsService;
 
+    private Response _response = new();
+
     public CategoryRepository(IAltDataContext dataContext, ILogRepository logger,IFileHandler fileHandler, IAppSettingsService appSettingsService)
     {
         _dataContext = dataContext;
         _logger = logger;
         _fileHandler = fileHandler;
         _appSettingsService = appSettingsService;
+    }
+
+    public async Task<Response> UpdateCategory(Category category)
+    {
+        try
+        {
+            var existingCategory = await _dataContext
+                .Categories.FirstOrDefaultAsync(m => m.Id == category.Id);
+
+            if (existingCategory == null)
+            {
+                _response.Success = false;
+                _response.Error = "Category not found";
+                return _response;
+            }
+
+            existingCategory.Name = category.Name;
+            existingCategory.Description = category.Description;
+            if (string.IsNullOrEmpty(category.Url)) // It means delete the existing image
+            {
+                 _fileHandler.DeleteFile(existingCategory?.ThumbNailUrl ?? "");
+            }
+            if(category.ImageFile != null)
+            {
+                var file = await _fileHandler.SaveFileAsync(category?.ImageFile, DIRECTORY, SUB_DIRECTORY);
+                var fileName = (string)file.Data;
+                existingCategory.ThumbNailUrl = fileName;
+            }
+
+            await _dataContext.UpdateAsync(existingCategory);
+        }
+        catch(Exception ex)
+        {
+            await _logger.LogAsync(ex.Message);
+            _response.Error = ex.Message;
+            _response.Success = false;
+        }
+
+        return _response;
     }
 
     public async Task<List<SimpleCategoryDTO>> GetCategoriesByIds(List<int> categoryIds)
@@ -35,29 +76,31 @@ public class CategoryRepository : ICategoryRepository
             Name = m.Name
         }).ToListAsync();
     }
-    public async Task<bool> AddCategory(Category category)
+    public async Task<Response> AddCategory(Category category)
     {
         try
         {
-            var file = await _fileHandler.SaveFileAsync(category?.thumbnail, DIRECTORY, SUB_DIRECTORY);
-
-            var fileName = (string)file.Data;
-
             var newCategory = new CategoryEntity
             {
-                ThumbNailUrl = fileName,
                 Description = category.Description,
                 Name = category.Name,
             };
+            if(category.ImageFile != null)
+            {
+                var file = await _fileHandler.SaveFileAsync(category?.ImageFile, DIRECTORY, SUB_DIRECTORY);
+                var fileName = (string)file.Data;
+                newCategory.ThumbNailUrl = fileName;
+            }
 
             await _dataContext.InsertAsync(newCategory);
-            return true;
         }
         catch(Exception ex)
         {
             await _logger.LogAsync(ex.Message);
-            return false;
+            _response.Error = ex.Message;
+            _response.Success = false;
         }
+        return _response;
     }
 
     public async Task<bool> DeleteCategory(int id)

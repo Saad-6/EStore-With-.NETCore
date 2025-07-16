@@ -11,7 +11,7 @@ public class PaymentGatewayEntity : BaseEntity
     public new int Id { get; set; }
 
     [Column(Name = "Name", CanBeNull = false)]
-    public string Name { get; set; }
+    public string Name { get; set; } // Paypal or Strip or Any other generic gateway with such two keys
 
     [Column(Name = "IsActive", CanBeNull = false)]
     public bool IsActive { get; set; } = false;
@@ -26,21 +26,17 @@ public class PaymentGatewayEntity : BaseEntity
     public int TotalPayments { get; set; } = 0;
 
     [Column(Name = "WebhookSecret", CanBeNull = true)]
-    public string WebhookSecret { get; set; }
+    public string? WebhookSecret { get; set; }
 
     [Column(Name = "AdditionalData", CanBeNull = true)]
-    public string AdditionalData { get; set; }
+    public string? AdditionalData { get; set; }
 
     [Column(Name = "CreatedAt", CanBeNull = false)]
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    [Column(Name = "UpdatedAt", CanBeNull = true)]
-    public DateTime UpdatedAt { get; set; }
+    [Column(Name = "UpdatedAt", CanBeNull = true)] 
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public PaymentGatewayEntity() { }
-    public PaymentGatewayEntity(string secretKey, string publicKey)
-{
-    SecretKey = secretKey;
-    PublicKey = publicKey;
-}
+
 }

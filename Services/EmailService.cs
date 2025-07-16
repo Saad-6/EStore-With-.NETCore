@@ -118,21 +118,7 @@ public class EmailService : IEmailService
 
         return await SendMail(email, subject, body, isHtml: true);
     }
-
-    public async Task DisableSmtpEmailAsync()
-    {
-        var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
-        var emailConfig = await _dataContext.EmailConfiguration.FirstOrDefaultAsync(m=>m.Id == emailConfigId);
-        if( emailConfig == null)
-        {
-            return;
-        }
-        await _dataContext.DeleteAsync(emailConfig);
-        var settings = await _appSettingsService.GetGeneralSettingsAsync();
-        settings.IsEmailSetupComplete = false;
-        await _dataContext.UpdateAsync(settings);
-
-    }
+    
     public async Task<Response> SendOTPAsync(string email)
     {
         try

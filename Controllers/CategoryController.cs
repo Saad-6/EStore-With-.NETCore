@@ -38,12 +38,12 @@ public class CategoryController : ControllerBase
 
         var response = await _categoryRepository.AddCategory(category);
 
-        if (!response)
+        if (!response.Success)
         {
-            return BadRequest(ModelState);
+            return BadRequest(new {message = response.Error});
         }
 
-            return Ok();
+        return Ok();
     }
 
     [Authorize(Roles = "Admin")]
@@ -55,13 +55,11 @@ public class CategoryController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        // Updated not implemented yet
+        var response = await _categoryRepository.UpdateCategory(category);
 
-        var response = await _categoryRepository.AddCategory(category);
-
-        if (!response)
+        if (!response.Success)
         {
-            return BadRequest(ModelState);
+            return BadRequest(new {message  = response.Error});
         }
 
         return Ok();
@@ -73,7 +71,7 @@ public class CategoryController : ControllerBase
     {
         if (id == 0)
         {
-        return BadRequest();
+            return BadRequest();
         }
 
         await _categoryRepository.DeleteCategory(id);

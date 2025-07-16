@@ -338,11 +338,65 @@ namespace EStore.Services
 
         public async Task<bool> IsEmailSetupComplete()
         {
-            if (!await _dataContext.EmailConfiguration.AnyAsync())
+            var settings = await GetGeneralSettingsAsync();
+            return settings.IsEmailSetupComplete;
+        }
+
+        public async Task<bool> EPaymentIsConfiguredAsync()
+        {
+            var settings = await GetGeneralSettingsAsync();
+            return settings.EPaymentSetup;
+        }
+
+        public async Task DisableEPaymentMethodAsync()
+        {
+            try
             {
-                return false;
+                var paymentMethodId = await _staticIds.GetPaymentMethodIdAsync();
+                var paymentMethod = await _dataContext
+                    .EmailConfiguration
+                    .FirstOrDefaultAsync(m => m.Id == paymentMethodId);
+                if (paymentMethod == null)
+                {
+                    return;
+                }
+
+                await _dataContext.DeleteAsync(paymentMethod);
+                var settings = await GetGeneralSettingsAsync();
+                settings.EPaymentSetup = false;
+                await _dataContext.UpdateAsync(settings);
+
             }
-            return true;
+            catch (Exception ex)
+            {
+                await _logger.LogAsync(ex.Message); 
+            }
+        }
+
+        public async Task DisableSmtpEmailAsync()
+        {
+            try
+            {
+                var emailConfigId = await _staticIds.GetEmailConfigurationIdAsync();
+                var emailConfig = await _dataContext
+                    .EmailConfiguration
+                    .FirstOrDefaultAsync(m => m.Id == emailConfigId);
+                if (emailConfig == null)
+                {
+                    return;
+                }
+
+                await _dataContext.DeleteAsync(emailConfig);
+                var settings = await GetGeneralSettingsAsync();
+                settings.IsEmailSetupComplete = false;
+                await _dataContext.UpdateAsync(settings);
+
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogAsync(ex.Message); 
+            }
+
         }
 
         public async Task SeedDefaultSettingsAsync()
@@ -425,7 +479,7 @@ namespace EStore.Services
         }
         private async Task<StoreSettingsEntity> BuildSettings()
         {
-            var storeSettings =  _dataContext.StoreSettings.ToList();
+            var storeSettings = await _dataContext.StoreSettings.ToListAsync();
             if (storeSettings.Count != 1)
             {
                 return null;
