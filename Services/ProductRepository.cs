@@ -268,7 +268,8 @@ private IQueryable<Product> GetProductQuery(string categoryFilter = "all", decim
                         Id = pi.Id,
                         Url = pi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
                             ? pi.Url
-                            : $"{_appSettingsService.BaseUrl}/{pi.Url}",
+                            : pi.Url.StartsWith("/") ? $"{_appSettingsService.BaseUrl}{pi.Url}" : $"{_appSettingsService.BaseUrl}/{pi.Url}",
+
                         AltText = pi.AltText
                     })
                     .ToList(),
