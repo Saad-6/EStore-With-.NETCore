@@ -13,10 +13,10 @@ public class ProductController : ControllerBase
 {
     private readonly IProductRepository _productRepository;
 
+
     public ProductController(IProductRepository productRepository)
     {
         _productRepository = productRepository;
-   
     }
 
     [HttpGet]
@@ -34,14 +34,14 @@ public class ProductController : ControllerBase
     public async Task<IActionResult> GetSimpleProducts(
         [FromQuery] int page = 1,
         [FromQuery] int size = 10,
-        [FromQuery] string category = "all"
-        
+        [FromQuery] string category = "all",
+        [FromQuery] bool latestFirst = true
         )
     {
         try
         {
             // Get paginated products
-            var products = await _productRepository.GetProductDTOs(page, size, category);
+            var products = await _productRepository.GetProductDTOsAsync(page, size, category, latestFirst);
         
             // Get total count for pagination
             var totalCount = await _productRepository.GetProductsCountAsync();
@@ -120,18 +120,7 @@ public class ProductController : ControllerBase
         }
         return BadRequest(response.Error);
     }
-    [HttpPost("Review/{productId}")]
-    public async Task<IActionResult> AddReview([FromRoute] int productId, [FromBody] ReviewDTO reviewDto)
-    {
-        var response = await _productRepository.GiveReviewAsync(productId, reviewDto);
 
-        if (response.Success)
-        {
-            return Ok();
-        }
-
-        return BadRequest(response);
-    }
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{productId}")]

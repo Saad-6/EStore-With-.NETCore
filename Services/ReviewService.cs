@@ -1,8 +1,7 @@
 using EStore.Interfaces;
 using EStore.Models;
-using System.Linq;
-using EStore.DTOs;
-using Microsoft.EntityFrameworkCore;
+using LinqToDB;
+using EStore.Entities;
 
 namespace EStore.Services;
 
@@ -55,5 +54,106 @@ public class ReviewService : IReviewService
 
         return dto;
     }
+    
+        public async Task<Response> GiveReviewAsync(int productId, ReviewDTO reviewDTO)
+        {
+            Response response = new();
+    
+            var product =  await _productRepository.GetProductById(productId);
+    
+            if(product == null || string.IsNullOrEmpty(reviewDTO.UserId))
+            {
+                response.Success = false;
+                response.Error = "Product does not exist";
+                return response;
+            }
+    
+            var user = await _context.Users.FirstOrDefaultAsync(m => m.Id.ToString() == reviewDTO.UserId);
+    
+            if(user == null)
+            {
+                response.Success = false;
+                response.Error = "User does not exist";
+                return response;
+            }
+    
+            var existingReview = await _context.Reviews.Where(m => m.UserId == user.Id.ToString() && m.ProductId == productId).ToListAsync();
+            if(existingReview!= null && existingReview.Count > 0)
+            {
+                response.Success = false;
+                response.Error = "You have already sumbitted a review for this order";
+                return response;
+            }
+    
+            try
+            {
+                await _context.InsertAsync(new ReviewEntity
+                {
+                    Comment = reviewDTO.Comment,
+                    CreatedAt = DateTime.UtcNow,
+                    UserId = reviewDTO.UserId,
+                    ProductId = productId,
+                    Stars = reviewDTO.Stars
+                });
+                response.Success = true;
+            }
+            catch(Exception ex)
+            {
+                response.Success = false;
+                response.Error =ex.Message;
+            }
+            return response;
+        }
+
+        public async Task<(List<Review>, int)> GetReviewsAsync(
+            int productId = 0,
+            int page = 1,
+            int size = 5,
+            bool sortByHighRated = true)
+        {
+            int index = (page - 1) * size;
+
+            // Base query
+            var reviewQuery = _context.Reviews.AsQueryable();
+
+            // Filter by product if needed
+            if (productId > 0)
+                reviewQuery = reviewQuery.Where(r => r.ProductId == productId);
+
+            // Sorting
+            reviewQuery = sortByHighRated
+                ? reviewQuery.OrderByDescending(r => r.Stars).ThenByDescending(r => r.CreatedAt)
+                : reviewQuery.OrderByDescending(r => r.CreatedAt);
+
+            // Get total count (before pagination)
+            var totalCount = await reviewQuery.CountAsync();
+
+            // Materialize paginated results
+            var reviews = await reviewQuery
+                .Skip(index)
+                .Take(size)
+                .ToListAsync();
+
+            // Pull required user IDs
+            var userIds = reviews.Select(r => r.UserId).Distinct().ToList();
+
+            // Build user ID → username map
+            var userNames = _context.Users
+                .AsEnumerable()
+                .Where(u => userIds.Contains(u.Id.ToString()))
+                .ToDictionary(u => u.Id.ToString(), u => u.UserName);
+
+            // Map to domain model
+            var result = reviews.Select(r => new Review
+            {
+                Id = r.Id,
+                Stars = r.Stars,
+                Comment = r.Comment,
+                PostedAt = r.CreatedAt,
+                GivenBy = userNames.GetValueOrDefault(r.UserId) ?? "Unknown"
+            }).ToList();
+
+            return (result, totalCount);
+        }
 
 }

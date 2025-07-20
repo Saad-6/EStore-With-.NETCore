@@ -224,8 +224,7 @@ public class PageService : IPageService
                 .FirstOrDefaultAsync();
             if (reviewSection != null)
             {
-                
-                var reviewContents = await _dataContext.GetTable<ReviewContentEntity>().AsQueryable()
+                var reviewContents = await _dataContext.ReviewContents.AsQueryable()
                     .Where(m => m.ReviewSectionId == reviewSection.Id).ToListAsync();
                 var reviewDTOs = await _dataContext
                     .Reviews.Where(m=> reviewContents
@@ -251,6 +250,7 @@ public class PageService : IPageService
                 };
                 reviewSectionDto.ReviewSection.Reviews = reviewDTOs.Select(m=> new Review
                 {
+                    Id = m.Id,
                     Comment = m.Comment,
                     Stars = m.Stars,
                     GivenBy =  "User"
@@ -383,7 +383,34 @@ public class PageService : IPageService
                                 FilterCriteria = section.Grid.FilterCriteria,
                                 ShowPagination = section.Grid.ShowPagination
                             };
-                            await _dataContext.InsertAsync(gridSection);
+                            var gridId = await _dataContext.InsertWithInt32IdentityAsync(gridSection);
+                            if (section?.Grid?.GridContents?.Categories != null)
+                            {
+                                foreach (var categoryGridContent in section?.Grid?.GridContents?.Categories)
+                                {
+                                    await _dataContext.InsertAsync(new GridContentEntity()
+                                        {
+                                            CategoryId = categoryGridContent.Id,
+                                            GridSectionId = gridId
+                                        }
+                                    );
+
+                                }
+                            }
+                            if (section?.Grid?.GridContents?.Products != null)
+                            {
+                                foreach (var productGridContent in section?.Grid?.GridContents?.Products)
+                                {
+                                    await _dataContext.InsertAsync(new GridContentEntity()
+                                        {
+                                            
+                                            CategoryId = productGridContent.Id,
+                                            GridSectionId = gridId
+                                        }
+                                    );
+
+                                }
+                            }
                             break;
 
                         case SectionType.Carousel:
@@ -435,7 +462,19 @@ public class PageService : IPageService
                                 ShowImages = section.ReviewSection.ShowImages,
                                 MinRating = section.ReviewSection.MinRating
                             };
-                            await _dataContext.InsertAsync(reviewSection);
+                            var reviewSectionId = await _dataContext.InsertWithInt32IdentityAsync(reviewSection);
+                            // Add new ReviewSections
+                            if (section?.ReviewSection?.Reviews != null)
+                            {
+                                foreach (var rev in section.ReviewSection.Reviews)
+                                {
+                                    await _dataContext.InsertAsync(new ReviewContentEntity()
+                                    {
+                                        ReviewSectionId = reviewSectionId,
+                                        ReviewId = rev.Id
+                                    });
+                                }
+                            }
                             break;
                     }
                 }
@@ -574,6 +613,7 @@ public class PageService : IPageService
                             break;
 
                         case SectionType.Grid:
+                            // Grid Already Exists (which will always be true since we don't currently support adding new)
                             if (section.Id.HasValue)
                             {
                                 var grid = existingGrids.FirstOrDefault(x => x.Id == section.Id.Value);
@@ -589,8 +629,38 @@ public class PageService : IPageService
                                     grid.FilterCriteria = section.Grid.FilterCriteria;
                                     grid.ShowPagination = section.Grid.ShowPagination;
                                     await _dataContext.UpdateAsync(grid);
-                                    var categoryGridExiss = section.Grid.GridContents.Categories != null;
+                                   
+                                    // Delete all existing Grid Contents
+                                    await _dataContext.GridContent
+                                        .Where(m=>m.GridSectionId == grid.Id).DeleteAsync();
                                     
+                                    // Now add each grid content present in dto Depending on the type (category/product)
+                                    if (section?.Grid?.GridContents?.Categories != null)
+                                    {
+                                        foreach (var categoryGridContent in section?.Grid?.GridContents?.Categories)
+                                        {
+                                            await _dataContext.InsertAsync(new GridContentEntity()
+                                                {
+                                                    CategoryId = categoryGridContent.Id,
+                                                    GridSectionId = grid.Id
+                                                }
+                                            );
+
+                                        }
+                                    }
+                                    if (section?.Grid?.GridContents?.Products != null)
+                                    {
+                                        foreach (var productGridContent in section?.Grid?.GridContents?.Products)
+                                        {
+                                            await _dataContext.InsertAsync(new GridContentEntity()
+                                                {
+                                                    CategoryId = productGridContent.Id,
+                                                    GridSectionId = grid.Id
+                                                }
+                                            );
+
+                                        }
+                                    }
                                     
                                     updatedGridIds.Add(grid.Id);
                                 }
@@ -707,6 +777,24 @@ public class PageService : IPageService
                                     review.ShowImages = section.ReviewSection.ShowImages;
                                     review.MinRating = section.ReviewSection.MinRating;
                                     await _dataContext.UpdateAsync(review);
+                                    
+                                    // Delete existing review sections
+                                    await _dataContext.ReviewContents
+                                        .Where(m=>m.ReviewSectionId == review.Id).DeleteAsync();
+                                    
+                                    // Add new ReviewSections
+                                    if (section?.ReviewSection?.Reviews != null)
+                                    {
+                                        foreach (var rev in section.ReviewSection.Reviews)
+                                        {
+                                            await _dataContext.InsertAsync(new ReviewContentEntity()
+                                            {
+                                                ReviewSectionId = review.Id,
+                                                ReviewId = rev.Id
+                                            });
+                                        }
+                                    }
+                                    
                                     updatedReviewIds.Add(review.Id);
                                 }
                             }
@@ -1081,6 +1169,35 @@ public class PageService : IPageService
                     gridSection.FilterCriteria = section?.Grid?.FilterCriteria;
                     gridSection.ShowPagination = section?.Grid?.ShowPagination ?? false;
                     await _dataContext.UpdateAsync(gridSection);
+                    // Remove all existing content
+                        await _dataContext.GridContent
+                            .Where(gc => gc.GridSectionId == section.Id)
+                            .DeleteAsync();
+
+                    // Combine product and category items into a single content list
+                    var combinedContent = new List<GridContentEntity>();
+
+                    if (section?.Grid.GridContents.Products != null)
+                    {
+                        combinedContent.AddRange(section.Grid.GridContents.Products.Select(pid => new GridContentEntity
+                        {
+                            ProductId = pid.Id,
+                            GridSectionId = gridSection.Id
+                        }));
+                    }
+
+                    if (section?.Grid.GridContents.Categories != null)
+                    {
+                        combinedContent.AddRange(section.Grid.GridContents.Categories.Select(pid => new GridContentEntity
+                        {
+                            CategoryId = pid.Id,
+                            GridSectionId = sectionId
+                        }));
+                    }
+
+                    if (combinedContent.Any())
+                        await _dataContext.BulkCopyAsync(combinedContent);
+                    
                     break;
 
                 case SectionType.Carousel:
@@ -1190,6 +1307,24 @@ public class PageService : IPageService
                     reviewSection.ShowImages = section.ReviewSection.ShowImages;
                     reviewSection.MinRating = section.ReviewSection.MinRating;
                     await _dataContext.UpdateAsync(reviewSection);
+                    
+                    // Delete all exisitng review contents 
+                    await _dataContext.ReviewContents
+                        .Where(m=>m.ReviewSectionId == reviewSection.Id).DeleteAsync();
+                    
+                    // Then add each review content present in the dto
+                    if(section?.ReviewSection?.Reviews != null)
+                    {
+                        foreach (var rev in section?.ReviewSection?.Reviews)
+                        {
+                            await _dataContext.InsertAsync(new ReviewContentEntity()
+                            {
+                                ReviewId = rev.Id,
+                                ReviewSectionId =  reviewSection.Id
+                            });
+                        }
+                    }
+                    
                     break;
             }
 
@@ -1528,9 +1663,9 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
                       if (seo != null)
                       {
                           seo.MetaTitle = dto.Seo.MetaTitle;
-                          seo.MetaDescription = dto.Seo.MetaDescription;
-                          seo.MetaKeywords = dto.Seo.MetaKeywords;
-                          seo.CanonicalUrl = dto.Seo.CanonicalUrl;
+                          seo.MetaDescription = dto.Seo?.MetaDescription ?? "Meta description";
+                          seo.MetaKeywords = dto.Seo?.MetaKeywords ?? "Meta keywords";
+                          seo.CanonicalUrl = dto.Seo?.CanonicalUrl ?? "Canonical Url";
                           await _dataContext.UpdateAsync(seo);
                       }
                   }
@@ -1570,15 +1705,19 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
                   .ToList();
   
               // Delete sections that are no longer in the update
+              
               var carouselSectionsToDelete = existingCarouselSections
                   .Where(s => !existingSectionIds.Contains(s.Id))
                   .ToList();
+              
               var gridSectionsToDelete = existingGridSections
                   .Where(s => !existingSectionIds.Contains(s.Id))
                   .ToList();
+              
               var blogSectionsToDelete = existingBlogSections
                   .Where(s => !existingSectionIds.Contains(s.Id))
                   .ToList();
+              
               var reviewSectionsToDelete = existingReviewSections
                   .Where(s => !existingSectionIds.Contains(s.Id))
                   .ToList();
@@ -1597,6 +1736,11 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
               }
               foreach (var section in reviewSectionsToDelete)
               {
+                  // Before deleting review section, delete review content assossiated with that rev section
+                  await _dataContext
+                      .ReviewContents.Where(m => m.ReviewSectionId == section.Id).DeleteAsync();
+                  
+                  // then delete the actual review section
                   await _dataContext.DeleteAsync(section);
               }
   
@@ -1605,9 +1749,6 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
               {
                   if (sectionDto.Id.HasValue)
                   {
-                      var blogSections = dto.Sections
-                          .Select(m => m.BlogSection).ToList();
-
                       await UpdateSectionAsync(sectionDto, files);
                   }
                   else
@@ -1817,6 +1958,25 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
               section.MinRating = dto.ReviewSection.MinRating;
   
               await _dataContext.UpdateAsync(section);
+              
+              // Delete all review contents assosiated with this review section
+              await _dataContext.ReviewContents
+                  .Where(m=>m.ReviewSectionId == section.Id).DeleteAsync();
+              
+              // Then add each review content present in the dto
+              if(dto?.ReviewSection?.Reviews != null)
+              {
+                  foreach (var rev in dto?.ReviewSection?.Reviews)
+                  {
+                      await _dataContext.InsertAsync(new ReviewContentEntity()
+                      {
+                          ReviewId = rev.Id,
+                          ReviewSectionId =  section.Id
+                      });
+                  }
+              }
+              
+              
           }
       }
   
@@ -1904,7 +2064,32 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
               ShowPagination = dto.GridSection.ShowPagination
           };
   
-          await _dataContext.InsertAsync(section);
+          var sectionId = await _dataContext.InsertWithInt32IdentityAsync(section);
+          // Now add each grid content
+          // Combine product and category items into a single content list
+          var combinedContent = new List<GridContentEntity>();
+
+          if (dto.GridSection?.ProductIds != null)
+          {
+              combinedContent.AddRange(dto.GridSection.ProductIds.Select(pid => new GridContentEntity
+              {
+                  ProductId = pid,
+                  GridSectionId = sectionId
+              }));
+          }
+
+          if (dto.GridSection?.CategoryIds != null)
+          {
+              combinedContent.AddRange(dto.GridSection.CategoryIds.Select(cid => new GridContentEntity
+              {
+                  CategoryId = cid,
+                  GridSectionId = sectionId
+              }));
+          }
+
+          if (combinedContent.Any())
+              await _dataContext.BulkCopyAsync(combinedContent);
+          
       }
   
       private async Task CreateBlogSectionAsync(int pageId, SectionUpdateDTO dto, List<IFormFile> files)
@@ -1960,7 +2145,19 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
               MinRating = dto.ReviewSection.MinRating
           };
   
-          await _dataContext.InsertAsync(section);
+          var sectionId = await _dataContext.InsertWithInt32IdentityAsync(section);
+                     // Then add each review content present in the dto
+           if(dto?.ReviewSection?.Reviews != null)
+           {
+               foreach (var rev in dto?.ReviewSection?.Reviews)
+               {
+                   await _dataContext.InsertAsync(new ReviewContentEntity()
+                   {
+                       ReviewId = rev.Id,
+                       ReviewSectionId =  sectionId
+                   });
+               }
+           }
       }
   
       private async Task DeleteCarouselSectionAsync(int sectionId)
@@ -1969,6 +2166,7 @@ private async Task SeedStaticPageAsync(string slug, string title, string htmlCon
           var carouselItems = await _dataContext.HeroCarousels
               .Where(h => h.CarouselSectionId == sectionId)
               .ToListAsync();
+          carouselItems.ForEach(m => _fileHandler.DeleteFile(m?.ImageUrl ?? ""));
           if (carouselItems.Any())
               await _dataContext.DeleteAsync(carouselItems);
   

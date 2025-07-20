@@ -157,18 +157,43 @@ public class CategoryRepository : ICategoryRepository
     }
 
 
-    public async Task<List<CategoryEntity>> GetAllCategoriesAsync()
+    public async Task<(List<CategoryEntity> , int)> GetAllCategoriesAsync(
+        int page = 1, 
+        int size = 10, 
+        string? query = null)
     {
-        return await _dataContext.Categories.Select(m=> new CategoryEntity
+        int index = (page - 1) * size;
+
+        var categoryQuery = _dataContext.Categories.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(query))
         {
-            Id = m.Id,
-            Name = m.Name,
-            Description = m.Description,
-            ThumbNailUrl = m.ThumbNailUrl.Contains("http", StringComparison.OrdinalIgnoreCase) 
-            ? m.ThumbNailUrl 
-            :  $"{_appSettingsService.BaseUrl}/{m.ThumbNailUrl}",
-        }).ToListAsync();
+            query = query.ToLower();
+            categoryQuery = categoryQuery.Where(c =>
+                c.Name.ToLower().Contains(query) ||
+                c.Description.ToLower().Contains(query));
+        }
+
+        var totalCount = await categoryQuery.CountAsync();
+
+        var categories = await categoryQuery
+            .Skip(index)
+            .Take(size)
+            .Select(m => new CategoryEntity
+            {
+                Id = m.Id,
+                Name = m.Name,
+                Description = m.Description,
+                ThumbNailUrl = m.ThumbNailUrl.Contains("http", StringComparison.OrdinalIgnoreCase)
+                    ? m.ThumbNailUrl
+                    : $"{_appSettingsService.BaseUrl}/{m.ThumbNailUrl}",
+            })
+            .ToListAsync();
+
+        return (categories, totalCount);
     }
+
+
 
     public async Task<List<CategoryEntity>> GetCategoriesByName(string query)
     {

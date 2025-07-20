@@ -146,27 +146,7 @@ public class ProductRepository : IProductRepository
         return await query.FirstOrDefaultAsync();
 
     }
-
-    public async Task<List<Product>> GetProductsByCategoryId(int id, int page = 1, int size = 10)
-    {
-        return await GetProductQueryPaged(page ,size).Where(m => m.Category.Id == id).ToListAsync();
-    }
-
-    public Task<List<Product>> GetProductsByCategoryName(string name, int page = 1, int size = 10)
-    {
-        throw new NotImplementedException();
-    }
-
-    public async Task<List<Product>> GetProductsByDescription(string descriptionText, int page = 1, int size = 10 )
-    {
-        return  await GetProductQueryPaged(page,size).Where(m => m.Name.Contains(descriptionText)).ToListAsync();
-    }
-
-    public async Task<List<Product>> GetProductsByName(string name, int page = 1, int size = 10)
-    {
-        return  await GetProductQueryPaged(page,size).Where(m => m.Name.Contains(name)).ToListAsync();
-    }
-
+    
     public async Task<List<Product>> GetRandomProducts(int count = 3)
     {
         return await GetProductQueryPaged(size: count)
@@ -207,7 +187,7 @@ public class ProductRepository : IProductRepository
         return query;
     }
 
-    public async Task<List<SimpleProductDTO>> GetProductDTOs(int page = 1, int size = 10, string category = "all")
+    public async Task<List<SimpleProductDTO>> GetProductDTOsAsync(int page = 1, int size = 10, string category = "all", bool? latestFirst = null)
     {
         int index = (page - 1) * size;
 
@@ -220,6 +200,14 @@ public class ProductRepository : IProductRepository
                 where c.Name.ToLower() == category.ToLower()
                 select p;
         }
+
+        if (latestFirst.HasValue)
+        {
+            productQuery = latestFirst.Value
+                ? productQuery.OrderByDescending(p => p.Id) // or p.CreatedAt
+                : productQuery.OrderBy(p => p.Id);
+        }
+
 
         var query = GetSimpleProductQuery(productQuery);
 
@@ -919,56 +907,6 @@ private IQueryable<Product> GetProductQueryPaged(
         var products =  _dbContext.Products.Where(m => productIds.Contains(m.Id));
         return await GetSimpleProductQuery(products).ToListAsync();
     }
-    public async Task<Response> GiveReviewAsync(int productId, ReviewDTO reviewDTO)
-    {
-        Response response = new();
-
-        var product =  await GetProductById(productId);
-
-        if(product == null || string.IsNullOrEmpty(reviewDTO.UserId))
-        {
-            response.Success = false;
-            response.Error = "Product does not exist";
-            return response;
-        }
-
-        var user = await _dbContext.Users.FirstOrDefaultAsync(m => m.Id.ToString() == reviewDTO.UserId);
-
-        if(user == null)
-        {
-            response.Success = false;
-            response.Error = "User does not exist";
-            return response;
-        }
-
-        var existingReview = await _dbContext.Reviews.Where(m => m.UserId == user.Id.ToString() && m.ProductId == productId).ToListAsync();
-        if(existingReview!= null && existingReview.Count > 0)
-        {
-            response.Success = false;
-            response.Error = "You have already sumbitted a review for this order";
-            return response;
-        }
-
-        try
-        {
-            await _dbContext.InsertAsync(new ReviewEntity
-            {
-                Comment = reviewDTO.Comment,
-                CreatedAt = DateTime.UtcNow,
-                UserId = reviewDTO.UserId,
-                ProductId = productId,
-                Stars = reviewDTO.Stars
-            });
-            response.Success = true;
-        }
-        catch(Exception ex)
-        {
-            response.Success = false;
-            response.Error =ex.Message;
-        }
-        return response;
-    }
-
 
     public async Task<Response> GetVariantsAndOptions(List<int> variantIds, List<int> optionIds)
     {

@@ -20,10 +20,19 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetCategories()
+    public async Task<IActionResult> GetCategories(
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 10,
+        [FromQuery] string query = ""
+        )
     {
-        var categories = await _categoryRepository.GetAllCategoriesAsync();
-        return Ok(categories);
+        var (categories, count) = await _categoryRepository.GetAllCategoriesAsync(page, size, query);
+        
+        return Ok(new
+        {
+            categories,
+            count
+        });
     }
     
     [Authorize(Roles = "Admin")]

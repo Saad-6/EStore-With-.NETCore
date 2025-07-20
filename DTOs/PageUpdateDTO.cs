@@ -83,5 +83,5 @@ public class ReviewUpdateDTO
     public bool ShowDate { get; set; } = true;
     public bool ShowImages { get; set; } = true;
     public int? MinRating { get; set; }
-    public List<int> ReviewIds { get; set; } = new(); // For explicit review selection
+    public List<Review>? Reviews { get; set; } = new(); // For explicit review selection
 }

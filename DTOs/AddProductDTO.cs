@@ -52,8 +52,7 @@ public class SEODTO
     [Required]
     [StringLength(100)]
     public string? MetaTitle { get; set; }
-
-    [Required]
+    
     [StringLength(360)]
     public string? MetaDescription { get; set; }
 

@@ -12,5 +12,5 @@ public interface ICategoryRepository
     Task<bool> DeleteCategory(int id);
     Task<CategoryEntity> GetCategoryById(int id);
     Task<bool> SeedCategoriesFromJsonAsync(string jsonFilePath);
-    Task<List<CategoryEntity>> GetAllCategoriesAsync();
+    Task<(List<CategoryEntity>, int)> GetAllCategoriesAsync(int page = 1, int size = 10, string? query = null);
 }

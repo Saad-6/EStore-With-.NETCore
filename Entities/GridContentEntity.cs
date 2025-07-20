@@ -3,6 +3,7 @@ using LinqToDB.Mapping;
 
 namespace EStore.Entities;
 
+[Table(Name = "GridContentEntity")]
 public class GridContentEntity : BaseEntity
 {
     [PrimaryKey, Identity]

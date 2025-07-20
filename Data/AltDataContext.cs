@@ -14,10 +14,6 @@ public class AltDataContext : DataConnection, IAltDataContext
     public ITable<SEOEntity> SEOs => this.GetTable<SEOEntity>();
     public ITable<IconEntity> Icons => this.GetTable<IconEntity>();
     public ITable<LinkEntity> Links => this.GetTable<LinkEntity>();
-    public ITable<BlogSectionEntity> BlogSections => this.GetTable<BlogSectionEntity>();
-    public ITable<GridSectionEntity> GridSections => this.GetTable<GridSectionEntity>();
-    public ITable<ReviewSectionEntity> ReviewSections => this.GetTable<ReviewSectionEntity>();
-    public ITable<CarouselSectionEntity> CarouselSections => this.GetTable<CarouselSectionEntity>();
     public ITable<UserEntity> Users => this.GetTable<UserEntity>();
     public ITable<FontEntity> Fonts => this.GetTable<FontEntity>();
     public ITable<RoleEntity> Roles => this.GetTable<RoleEntity>();
@@ -38,12 +34,17 @@ public class AltDataContext : DataConnection, IAltDataContext
     public ITable<NavigationEntity> Navigations => this.GetTable<NavigationEntity>();
     public ITable<BaseLayoutEntity> BaseLayouts => this.GetTable<BaseLayoutEntity>();
     public ITable<DeliveryEntity> DeliverySettings => this.GetTable<DeliveryEntity>();
+    public ITable<GridContentEntity> GridContent => this.GetTable<GridContentEntity>();
+    public ITable<GridSectionEntity> GridSections => this.GetTable<GridSectionEntity>();
+    public ITable<BlogSectionEntity> BlogSections => this.GetTable<BlogSectionEntity>();
     public ITable<ProductImageEntity> ProductImages => this.GetTable<ProductImageEntity>();
+    public ITable<HeroCarouselEntity> HeroCarousels => this.GetTable<HeroCarouselEntity>();
     public ITable<StoreSettingsEntity> StoreSettings => this.GetTable<StoreSettingsEntity>();
     public ITable<VariantOptionEntity> VariantOptions => this.GetTable<VariantOptionEntity>();
-    public ITable<HeroCarouselEntity> HeroCarousels => this.GetTable<HeroCarouselEntity>();
-    public ITable<GridContentEntity> GridContent => this.GetTable<GridContentEntity>();
+    public ITable<ReviewSectionEntity> ReviewSections => this.GetTable<ReviewSectionEntity>();
+    public ITable<ReviewContentEntity> ReviewContents => this.GetTable<ReviewContentEntity>();
     public ITable<PaymentGatewayEntity> PaymentGateways => this.GetTable<PaymentGatewayEntity>();
+    public ITable<CarouselSectionEntity> CarouselSections => this.GetTable<CarouselSectionEntity>();
     public ITable<SelectedVariantEntity> SelectedVariants => this.GetTable<SelectedVariantEntity>();
     public ITable<EmailConfigurationEntity> EmailConfiguration => this.GetTable<EmailConfigurationEntity>();
     
