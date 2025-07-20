@@ -13,6 +13,12 @@ public class OrderEntity
 
     [Column(Name = "Total"), NotNull] 
     public decimal Total { get; set; }
+    
+    [Column(Name = "Profit"), NotNull] 
+    public decimal Profit { get; set; }
+
+    [Column(Name = "PaymentProcessed"), NotNull] 
+    public bool PaymentProcessed { get; set; } = false;
 
     [Column(Name = "UserId"), Nullable] 
     public string UserId { get; set; }

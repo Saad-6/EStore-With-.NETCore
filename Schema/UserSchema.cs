@@ -14,6 +14,7 @@ public class UserSchema : Migration
             .WithColumn(nameof(UserEntity.UserName)).AsString().NotNullable()
             .WithColumn(nameof(UserEntity.Email)).AsString().NotNullable()
             .WithColumn(nameof(UserEntity.EmailConfirmed)).AsBoolean().NotNullable()
+            .WithColumn(nameof(UserEntity.SignUpDate)).AsDateTime().NotNullable()
             .WithColumn(nameof(UserEntity.Password)).AsString().NotNullable()
             .WithColumn(nameof(UserEntity.RoleId)).AsInt32().NotNullable();
 

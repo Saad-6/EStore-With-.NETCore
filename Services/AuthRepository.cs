@@ -57,6 +57,7 @@ public class AuthRepository : IAuthRepository
         UserEntity userEntity = new UserEntity();
 
         userEntity.SignUp(username, email, password);
+        userEntity.SignUpDate = DateTime.UtcNow;
 
         var customerRole = await _dataContext.Roles.FirstOrDefaultAsync(m => m.Role == "Customer");
         Console.WriteLine("Role for cusotmer in db : ",customerRole);

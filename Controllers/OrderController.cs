@@ -41,10 +41,17 @@ public class OrderController : ControllerBase
         }
     }
     [HttpGet("user/{id}")]
-    public async Task<IActionResult> GetUserOrders([FromRoute]string id)
+    public async Task<IActionResult> GetUserOrders([FromRoute]string id, int page = 1, int size = 5)
     {
-        var orders = await _orderService.GetUserOrders(id);
-        return Ok(orders);
+        var (orders, totalCount) = await _orderService.GetUserOrders(id, page, size);
+        var response = new
+        {
+            Orders = orders,
+            TotalCount = totalCount,
+            CurrentPage = page,
+            PageSize = size
+        };
+        return Ok(response);
     }
 
     [Authorize(Roles = "Admin")]

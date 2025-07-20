@@ -6,6 +6,11 @@ public class Product : BaseEntity
     public virtual string? Name { get; set; } 
     public virtual string? Description { get; set; } 
     public virtual decimal Price { get; set; } 
+    
+    public virtual decimal? OriginalPrice { get; set; }  //Promotional Price
+    public virtual decimal? OriginalCost { get; set; }   //Cost of manufacturing
+    
+    public virtual decimal? Tax { get; set; }   //Tax (inclusive in price)
     public virtual string? SKU { get; set; } 
     public virtual int Stock { get; set; } 
     public virtual string? Brand { get; set; } 

@@ -77,7 +77,6 @@ public class ProductController : ControllerBase
     [HttpGet("{slug}")]
     public async Task<IActionResult> GetProductBySlug(string slug)
     {
-        Console.WriteLine($"HIT at {DateTime.Now}");
         var products = await _productRepository.GetProductBySlug(slug);
         return Ok(products);
     }

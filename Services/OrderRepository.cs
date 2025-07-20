@@ -15,6 +15,8 @@ public class OrderRepository : IOrderRepository
     private readonly IEmailService _emailService;
     private readonly IAppSettingsService _appSettings;
     private readonly ILogRepository _logger;
+    private IOrderRepository _orderRepositoryImplementation;
+
     public OrderRepository(IAltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings)
     {
         _dataContext = dataContext;
@@ -58,10 +60,12 @@ public class OrderRepository : IOrderRepository
             };
 
             // Depending on your implementation, InsertAsync might return the generated id.
-             await _dataContext.InsertAsync(orderEntity);
+             //await _dataContext.InsertAsync(orderEntity);
 
             var selectedVariants = new List<SelectedVariantEntity>();
 
+            decimal totalTaxAmount = 0m;
+            decimal totalCostOfProduction = 0m;
             foreach (var ci in orderDto.CartItems)
             {
                 // Check if the product exists
@@ -95,6 +99,15 @@ public class OrderRepository : IOrderRepository
                     return response;
                 }
                 product.Stock = product.Stock - ci.Quantity;
+                
+                // Tax Calculation
+                var taxOnIndividualProduct = (product.Tax / 100m) * product.Price;
+                var taxOnCartItem = taxOnIndividualProduct * ci.Quantity;
+                totalTaxAmount += taxOnCartItem;
+                
+                // Production Cost Calculation
+                var costOfProduction = product.OriginalCost * ci.Quantity;
+                totalCostOfProduction += costOfProduction;
                 await _dataContext.UpdateAsync(product);
 
                 // Process selected variants if any (ci.SelectedVariants is assumed to be a Dictionary<int, int>
@@ -113,6 +126,13 @@ public class OrderRepository : IOrderRepository
                 }
             }
 
+            var deliverySettings = await _appSettings.GetDeliverySettingsAsync();
+            var profit = orderEntity.Total - totalCostOfProduction - totalTaxAmount - deliverySettings.StandardFee ;
+            orderEntity.Profit = profit;
+            
+            await _dataContext.InsertAsync(orderEntity);
+            
+
             if (selectedVariants.Any())
             {
                 await _dataContext.BulkCopyAsync(selectedVariants);
@@ -123,8 +143,8 @@ public class OrderRepository : IOrderRepository
             response.Success = true;
             response.Data = orderEntity;
             var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id.ToString() == orderDto.UserId);
-            var settings = await _appSettings.GetGeneralSettingsAsync();
-            if(user != null && settings.IsEmailSetupComplete)
+            var emailSetup = await _appSettings.IsEmailSetupComplete();
+            if(emailSetup)
             {
                 var order = (await GetOrderByParamsAsync(orderEntity.Id)).FirstOrDefault();
                 await _emailService.SendOrderConfirmationAsync(user.Email,order);
@@ -146,22 +166,7 @@ public class OrderRepository : IOrderRepository
     {
         try
         {
-            // Retrieve orders with an optional status filter.
-            var orderQuery = _dataContext.Orders.AsQueryable();
-            if (status != Status.All)
-            {
-                orderQuery = orderQuery.Where(o => o.Status == status.ToString().ToLower());
-            }
-            if (!string.IsNullOrEmpty(userId))
-            {
-                orderQuery = orderQuery.Where(o => o.UserId == userId);
-            }
-            orderQuery = orderQuery.OrderByDescending(o => o.Created);
-            var totalCount = await orderQuery.CountAsync();
-            var orderEntities = await orderQuery
-                .Skip((page - 1) * size)
-                .Take(size)
-                .ToListAsync();
+            var(orderEntities, totalCount) = await GetSimpleOrders(status, page, size, userId);
 
             // Collect IDs needed for batch lookups.
             var addressIds = orderEntities.Select(o => o.AddressId).Distinct().ToList();
@@ -213,6 +218,27 @@ public class OrderRepository : IOrderRepository
             await _logger.LogAsync($"Error fetching orders: {ex.Message}");
             throw;
         }
+    }
+
+    public async Task<(List<OrderEntity>, int)> GetSimpleOrders(Status status = Status.All, int page = 1, int size = 5, string userId = "")
+    {
+        var orderQuery = _dataContext.Orders.AsQueryable();
+        if (status != Status.All)
+        {
+            orderQuery = orderQuery.Where(o => o.Status == status.ToString().ToLower());
+        }
+        if (!string.IsNullOrEmpty(userId))
+        {
+            orderQuery = orderQuery.Where(o => o.UserId == userId);
+        }
+        orderQuery = orderQuery.OrderByDescending(o => o.Created);
+        var totalCount = await orderQuery.CountAsync();
+        var orderEntities = await orderQuery
+            .Skip((page - 1) * size)
+            .Take(size)
+            .ToListAsync();
+
+        return (orderEntities, totalCount);
     }
 
 
@@ -429,7 +455,7 @@ public class OrderRepository : IOrderRepository
         }
     }
 
-    public async Task<List<UserOrder>> GetUserOrders(string userId)
+    public async Task<(List<UserOrder>, int)> GetUserOrders(string userId, int page = 1, int size = 5)
     {
         try
         {
@@ -437,12 +463,12 @@ public class OrderRepository : IOrderRepository
             if (user == null)
             {
                 await _logger.LogAsync($"User with ID {userId} not found");
-                return new List<UserOrder>();
+                throw new Exception("User not found");
             }
 
-            var (userOrders,totalCount) = await GetAllAsync(userId:userId);
+            var (userOrders,totalCount) = await GetAllAsync(page: page, size:size, userId:userId);
 
-            return userOrders;
+            return (userOrders, totalCount);
         }
         catch (Exception ex)
         {

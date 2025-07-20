@@ -29,14 +29,15 @@ public static class ServiceExtensions
         services.AddScoped<Mapper>();
         services.AddTransient<CatalogSeedService>();
         services.AddTransient<MigrationExtension>(); 
-        services.AddScoped<ILinkService,LinkService>();
-        services.AddScoped<IFontService,FontService>();
         services.AddScoped<IFaqService,FaqService>();
-        services.AddScoped<IReviewService,ReviewService>();
+        services.AddScoped<IFontService,FontService>();
+        services.AddScoped<ILinkService,LinkService>();
         services.AddScoped<IPageService, PageService>();
         services.AddScoped<IFileHandler, FileHandler>();
         services.AddScoped<IStripService,StripService>();
         services.AddScoped<IEmailService,EmailService>();
+        services.AddScoped<IAnalyticsService,Analytics>();
+        services.AddScoped<IReviewService,ReviewService>();
         services.AddScoped<IFooterService,FooterService>();
         services.AddScoped<ILogRepository,LogRepository>();
         services.AddScoped<IAuthRepository,AuthRepository>();

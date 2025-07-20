@@ -23,6 +23,10 @@ public class UserEntity
 
     [Column(Name = "EmailConfirmed"), NotNull]
     public bool EmailConfirmed { get; set; }
+    
+    
+    [Column(Name = "SignUpDate"), NotNull]
+    public DateTime SignUpDate { get; set; } = DateTime.UtcNow;
 
     [Column(Name = "RoleId"), NotNull]
     public int? RoleId { get; set; }

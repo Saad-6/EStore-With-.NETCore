@@ -15,6 +15,8 @@ public class OrderSchema : Migration
             .WithColumn(nameof(OrderEntity.Created)).AsDateTime().NotNullable()
             .WithColumn(nameof(OrderEntity.PaymentMethod)).AsString().NotNullable()
             .WithColumn(nameof(OrderEntity.Total)).AsDecimal().NotNullable()
+            .WithColumn(nameof(OrderEntity.Profit)).AsDecimal().NotNullable().WithDefaultValue(0)
+            .WithColumn(nameof(OrderEntity.PaymentProcessed)).AsBoolean().NotNullable().WithDefaultValue(false)
             .WithColumn(nameof(OrderEntity.UserId)).AsString().Nullable();
 
     }
