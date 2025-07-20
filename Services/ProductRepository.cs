@@ -173,7 +173,7 @@ public class ProductRepository : IProductRepository
                 Id = product.Id,
                 ImageUrl = image != null && image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
                     ? image.Url
-                    : $"{_appSettingsService.BaseUrl}/{image.Url}",
+                    : image.Url.StartsWith("/") ?$"{_appSettingsService.BaseUrl}{image.Url}" : $"{_appSettingsService.BaseUrl}/{image.Url}",
                 Name = product.Name,
                 Slug = product.Slug,
                 Price = product.Price,
