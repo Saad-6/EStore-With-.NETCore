@@ -589,6 +589,9 @@ public class PageService : IPageService
                                     grid.FilterCriteria = section.Grid.FilterCriteria;
                                     grid.ShowPagination = section.Grid.ShowPagination;
                                     await _dataContext.UpdateAsync(grid);
+                                    var categoryGridExiss = section.Grid.GridContents.Categories != null;
+                                    
+                                    
                                     updatedGridIds.Add(grid.Id);
                                 }
                             }
@@ -602,13 +605,15 @@ public class PageService : IPageService
                                     IsVisible = section.IsVisible,
                                     CssClasses = section.CssClasses,
                                     CustomSettings = section.CustomSettings,
-                                    GridTitle = section.Grid.GridTitle,
-                                    GridType = section.Grid.GridType,
-                                    MaxItems = section.Grid.MaxItems,
-                                    FilterCriteria = section.Grid.FilterCriteria,
-                                    ShowPagination = section.Grid.ShowPagination
+                                    GridTitle = section?.Grid?.GridTitle ?? "Grid title",
+                                    GridType = section?.Grid?.GridType ?? GridType.Featured,
+                                    MaxItems = section?.Grid?.MaxItems ?? 4,
+                                    FilterCriteria = section?.Grid?.FilterCriteria,
+                                    ShowPagination = section?.Grid?.ShowPagination ?? false,
                                 };
                                 await _dataContext.InsertAsync(newGrid);
+                                
+                                
                             }
                             break;
 
