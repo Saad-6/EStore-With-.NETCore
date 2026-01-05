@@ -11,7 +11,7 @@ public class StoreSettingsEntity : SiteSettings
     [PrimaryKey, Identity]
     public new int Id { get; set; }
 
-    [Column(Name = "IsSetupComplete ", CanBeNull = false)]
+    [Column(Name = "IsSetupComplete", CanBeNull = false)]
     public bool IsSetupComplete  { get; set; } = false;
 
     [Column(Name = "IsEmailSetupComplete", CanBeNull = false)]

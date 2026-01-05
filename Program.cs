@@ -43,7 +43,7 @@ builder.Services.AddLogging(builder =>
 
 builder.Services.AddFluentMigratorCore()
     .ConfigureRunner(runner => runner
-        .AddSqlServer()  // Database Provider
+        .AddPostgres()  // Database Provider
         .WithGlobalConnectionString(connectionString)
         .ScanIn(AppDomain.CurrentDomain.GetAssemblies()).For.Migrations())  // Scan for migrations in the current assembly
     .AddLogging(lb => lb.AddFluentMigratorConsole());
@@ -91,11 +91,21 @@ else
 
 app.UseAuthentication();
 
+var imagesPath = Path.Combine(
+    builder.Environment.ContentRootPath,
+    "StaticFiles",
+    "images"
+);
+
+if (!Directory.Exists(imagesPath))
+{
+    Directory.CreateDirectory(imagesPath);
+}
+
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(
-        Path.Combine(builder.Environment.ContentRootPath, "StaticFiles/images")),
-    RequestPath = "/images" // URL prefix for static files
+    FileProvider = new PhysicalFileProvider(imagesPath),
+    RequestPath = "/images"
 });
 
 app.UseRouting();

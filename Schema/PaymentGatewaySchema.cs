@@ -18,11 +18,16 @@ public class PaymentGatewaySchema : Migration
             .WithColumn(nameof(PaymentGatewayEntity.AdditionalData)).AsString(int.MaxValue).Nullable()
             .WithColumn(nameof(PaymentGatewayEntity.CreatedAt)).AsDateTime().NotNullable()
             .WithColumn(nameof(PaymentGatewayEntity.UpdatedAt)).AsDateTime().Nullable();
-        Execute.Sql(@"
-        CREATE UNIQUE INDEX UX_OnlyOneActiveGateway
-        ON PaymentGatewayEntity (IsActive)
-        WHERE IsActive = 1
-    ");
+        Execute.Sql($@"
+                CREATE UNIQUE INDEX ""UX_OnlyOneActiveGateway""
+                ON ""{nameof(PaymentGatewayEntity)}"" (""{nameof(PaymentGatewayEntity.IsActive)}"")
+                WHERE ""{nameof(PaymentGatewayEntity.IsActive)}"" = TRUE;
+                ");
+        //    Execute.Sql(@"
+        //    CREATE UNIQUE INDEX UX_OnlyOneActiveGateway
+        //    ON PaymentGatewayEntity (IsActive)
+        //    WHERE IsActive = 1
+        //");
 
     }
 

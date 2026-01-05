@@ -15,8 +15,8 @@ public interface IPaymentGateway
 
     // Optional: process webhook
     Task<bool> HandleWebhookAsync(HttpRequest request);
-    Task<PaymentGatewayEntity> GetActiveEPaymentMethodAsync();
-    Task<Response> UpdatePaymentMethodAsync(PaymentGatewayEntity entity);
     Task<Response> RefundAsync(string paymentId);
+
+    Task<Response> GetBalanceAsync();
 
 }

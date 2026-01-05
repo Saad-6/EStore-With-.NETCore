@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+	  <!-- PostgreSQL packages - ADDED -->
+	  <PackageReference Include="Npgsql" Version="8.0.3" />
+	  <PackageReference Include="linq2db.PostgreSQL" Version="5.4.1" />
+	  
     <PackageReference Include="FluentMigrator" Version="6.2.0" />
     <PackageReference Include="FluentMigrator.Runner" Version="6.2.0" />
     <PackageReference Include="FluentMigrator.Runner.Core" Version="6.2.0" />
@@ -34,6 +38,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Stripe.net" Version="48.5.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
     <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
   </ItemGroup>

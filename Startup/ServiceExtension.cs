@@ -4,7 +4,6 @@ using EStore.Interfaces;
 using EStore.Services;
 using EStore.Utility;
 using LinqToDB;
-using LinqToDB.DataProvider.SqlServer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -18,8 +17,8 @@ public static class ServiceExtensions
         //Linq2Db Config
         var connectionString = GetConnectionString(configuration);
         var options = new DataOptions()
-                       .UseSqlServer(SqlServerVersion.v2017, SqlServerProvider.MicrosoftDataSqlClient)
-                       .UseConnectionString(connectionString);
+                       .UsePostgreSQL(connectionString);
+//                       .UseConnectionString(connectionString);
 
         // Register AltDataContext with the configured options
         services.AddScoped<IAltDataContext, AltDataContext>(_ => new AltDataContext(options));
@@ -40,6 +39,7 @@ public static class ServiceExtensions
         services.AddScoped<IReviewService,ReviewService>();
         services.AddScoped<IFooterService,FooterService>();
         services.AddScoped<ILogRepository,LogRepository>();
+        //services.AddScoped<IPaymentGateway, StripeService>();
         services.AddScoped<IAuthRepository,AuthRepository>();
         services.AddScoped<IContactService, ContactService>();
         services.AddScoped<IOrderRepository,OrderRepository>();
@@ -48,6 +48,7 @@ public static class ServiceExtensions
         services.AddScoped<INavigationService,NavigationService>();
         services.AddScoped<ICategoryRepository,CategoryRepository>();
         services.AddScoped<IAppSettingsService, AppSettingsService>();
+        services.AddScoped<IPaymentGatewayHandler,PaymentGatewayHandler>();
         services.AddScoped(typeof(IRepository<>), typeof(EntityRepository<>));
 
         // CORS

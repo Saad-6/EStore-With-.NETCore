@@ -2,6 +2,7 @@
 using FluentMigrator.Runner;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using System.Data.SqlClient;
 
 namespace EStore.Services
@@ -29,26 +30,52 @@ namespace EStore.Services
         }
 
         public void EnsureDatabaseExists(string connectionString)
-{
-    // Parse connection string to get DB name and connection to master
-    var builder = new SqlConnectionStringBuilder(connectionString);
-    var databaseName = builder.InitialCatalog;
-    
-    // Connect to master DB to create DB if missing
-    builder.InitialCatalog = "master";
+        {
+            var builder = new NpgsqlConnectionStringBuilder(connectionString);
+            var databaseName = builder.Database;
 
-    using var connection = new SqlConnection(builder.ConnectionString);
-    connection.Open();
+            // Connect to postgres system DB
+            builder.Database = "postgres";
 
-    var cmdText = $@"
-        IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'{databaseName}')
-        BEGIN
-            CREATE DATABASE [{databaseName}];
-        END";
+            using var connection = new NpgsqlConnection(builder.ConnectionString);
+            connection.Open();
 
-    using var command = new SqlCommand(cmdText, connection);
-    command.ExecuteNonQuery();
-}
+            using var command = new NpgsqlCommand(
+                @"SELECT 1 FROM pg_database WHERE datname = @dbname", connection);
+
+            command.Parameters.AddWithValue("dbname", databaseName);
+
+            var exists = command.ExecuteScalar();
+
+            if (exists == null)
+            {
+                using var createCmd = new NpgsqlCommand(
+                    $"CREATE DATABASE \"{databaseName}\"", connection);
+                createCmd.ExecuteNonQuery();
+            }
+        }
+
+        //public void EnsureDatabaseExists(string connectionString)
+        //{
+        //// Parse connection string to get DB name and connection to master
+        //var builder = new SqlConnectionStringBuilder(connectionString);
+        //var databaseName = builder.InitialCatalog;
+
+        //// Connect to master DB to create DB if missing
+        //builder.InitialCatalog = "master";
+
+        //using var connection = new SqlConnection(builder.ConnectionString);
+        //connection.Open();
+
+        //var cmdText = $@"
+        //    IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'{databaseName}')
+        //    BEGIN
+        //        CREATE DATABASE [{databaseName}];
+        //    END";
+
+        //using var command = new SqlCommand(cmdText, connection);
+        //command.ExecuteNonQuery();
+        //}
         public void RunMigrations()
         {
             using (var scope = _serviceProvider.CreateScope())

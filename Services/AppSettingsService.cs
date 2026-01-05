@@ -354,16 +354,17 @@ namespace EStore.Services
             {
                 var paymentMethodId = await _staticIds.GetPaymentMethodIdAsync();
                 var paymentMethod = await _dataContext
-                    .EmailConfiguration
+                    .PaymentGateways
                     .FirstOrDefaultAsync(m => m.Id == paymentMethodId);
                 if (paymentMethod == null)
                 {
                     return;
                 }
 
-                await _dataContext.DeleteAsync(paymentMethod);
                 var settings = await GetGeneralSettingsAsync();
                 settings.EPaymentSetup = false;
+                paymentMethod.IsActive = false;
+                await _dataContext.UpdateAsync(paymentMethod);
                 await _dataContext.UpdateAsync(settings);
 
             }

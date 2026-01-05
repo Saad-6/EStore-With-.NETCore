@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- https://go.microsoft.com/fwlink/?LinkID=208121. -->
+<Project>
+  <PropertyGroup>
+    <History>True|2026-01-05T06:05:47.0560699Z||;True|2026-01-05T11:01:31.9055052+05:00||;True|2026-01-05T10:24:35.4848529+05:00||;True|2026-01-02T11:05:52.1063300+05:00||;True|2026-01-02T11:00:22.4339576+05:00||;True|2026-01-02T10:47:19.5636599+05:00||;True|2026-01-02T10:41:51.4070987+05:00||;True|2026-01-02T09:37:46.3928012+05:00||;True|2026-01-01T19:16:52.2698793+05:00||;True|2026-01-01T18:50:54.2670564+05:00||;False|2026-01-01T18:50:04.9235642+05:00||;</History>
+    <LastFailureDetails />
+    <_PublishTargetUrl>C:\Users\user\Desktop\Personal\C#\EStore-With-.NETCore\bin\Release\net8.0\publish\</_PublishTargetUrl>
+  </PropertyGroup>
+</Project>
