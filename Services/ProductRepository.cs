@@ -171,9 +171,7 @@ public class ProductRepository : IProductRepository
             select new SimpleProductDTO
             {
                 Id = product.Id,
-                ImageUrl = image != null && image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                    ? image.Url
-                    : image.Url.StartsWith("/") ?$"{_appSettingsService.BaseUrl}{image.Url}" : $"{_appSettingsService.BaseUrl}/{image.Url}",
+                ImageUrl = image.Url,
                 Name = product.Name,
                 Slug = product.Slug,
                 Price = product.Price,
@@ -266,19 +264,14 @@ private IQueryable<Product> GetProductQuery(string categoryFilter = "all", decim
                     .Select(pi => new ProductImage
                     {
                         Id = pi.Id,
-                        Url = pi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                            ? pi.Url
-                            : pi.Url.StartsWith("/") ? $"{_appSettingsService.BaseUrl}{pi.Url}" : $"{_appSettingsService.BaseUrl}/{pi.Url}",
-
+                        Url = pi.Url,
                         AltText = pi.AltText
                     })
                     .ToList(),
                 PrimaryImage = image == null ? null : new ProductImage
                 {
                     Id = image.Id,
-                    Url = image.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                        ? image.Url
-                        : $"{_appSettingsService.BaseUrl}/{image.Url}",
+                    Url = image.Url,
                     AltText = image.AltText
                 },
                 Discount = discount == null ? null : new Discount
@@ -310,9 +303,7 @@ private IQueryable<Product> GetProductQuery(string categoryFilter = "all", decim
                                     {
                                         AltText = oi.AltText,
                                         Id = oi.Id,
-                                        Url = oi.Url.Contains("http", StringComparison.OrdinalIgnoreCase)
-                                            ? oi.Url
-                                            : $"{_appSettingsService.BaseUrl}/{oi.Url}",
+                                        Url = oi.Url,
                                     })
                                     .ToList()
                             })

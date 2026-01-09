@@ -456,9 +456,6 @@ namespace EStore.Services
                 currentSettings.FaviconURL = faviconUrl;
                 currentSettings.GoogleFontsAPIKey = dto.GoogleFontsAPIKey;
 
-                currentSettings.LogoURL = currentSettings.URL + '/' + currentSettings.LogoURL;
-                currentSettings.FaviconURL = currentSettings.URL + '/' + currentSettings.FaviconURL;
-
                 if (isNew)
                 {
                     await _dataContext.InsertAsync(currentSettings);

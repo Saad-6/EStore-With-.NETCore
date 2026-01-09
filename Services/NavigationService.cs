@@ -60,10 +60,13 @@ public class NavigationService : INavigationService
         {
             links = await _context.Links.Where(m=>m.NavigationId == navigation.Id).ToListAsync();
         }
+        var settings = await _context.StoreSettings.FirstOrDefaultAsync();
         return new NavigationDTO
         {
             Id = navigation.Id,
             IsSticky = navigation.IsSticky,
+            SiteName = settings?.SiteName ?? "EStore",
+            LogoUrl = settings?.LogoURL ?? "",
             Links = links.Select(m => new LinkDTO
             {
                 Id = m.Id,

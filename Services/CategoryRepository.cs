@@ -184,9 +184,7 @@ public class CategoryRepository : ICategoryRepository
                 Id = m.Id,
                 Name = m.Name,
                 Description = m.Description,
-                ThumbNailUrl = m.ThumbNailUrl.Contains("http", StringComparison.OrdinalIgnoreCase)
-                    ? m.ThumbNailUrl
-                    : $"{_appSettingsService.BaseUrl}/{m.ThumbNailUrl}",
+                ThumbNailUrl = m.ThumbNailUrl,
             })
             .ToListAsync();
 
