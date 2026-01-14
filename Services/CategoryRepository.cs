@@ -183,7 +183,7 @@ public class CategoryRepository : ICategoryRepository
             {
                 Id = m.Id,
                 Name = m.Name,
-                Description = m.Description,
+                Description = m.Description ?? "",
                 ThumbNailUrl = m.ThumbNailUrl,
             })
             .ToListAsync();

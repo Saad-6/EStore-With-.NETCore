@@ -171,10 +171,17 @@ public class OrderRepository : IOrderRepository
             // Collect IDs needed for batch lookups.
             var addressIds = orderEntities.Select(o => o.AddressId).Distinct().ToList();
             var orderIds = orderEntities.Select(o => o.Id).Distinct().ToList();
-            var userIds = orderEntities.Where(o => !string.IsNullOrEmpty(o.UserId))
-                                       .Select(o => o.UserId)
-                                       .Distinct()
-                                       .ToList();
+            var userIdStrings = orderEntities
+                .Where(o => !string.IsNullOrEmpty(o.UserId))
+                .Select(o => o.UserId)
+                .Distinct()
+                .ToList();
+
+            var userGuids = userIdStrings
+                        .Select(id => Guid.TryParse(id, out var guid) ? guid : (Guid?)null)
+                        .Where(g => g.HasValue)
+                        .Select(g => g.Value)
+                        .ToList();
 
             // Batch fetch addresses, users, and cart items.
             var addresses = await _dataContext.Addresses
@@ -182,7 +189,7 @@ public class OrderRepository : IOrderRepository
                 .ToListAsync();
 
             var users = await _dataContext.Users
-                .Where(u => userIds.Contains(u.Id.ToString()))
+                .Where(u => userGuids.Contains(u.Id)) 
                 .ToListAsync();
 
             var cartItemEntities = await _dataContext.CartItems
