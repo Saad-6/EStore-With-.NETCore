@@ -341,6 +341,21 @@ namespace EStore.Services
             var settings = await GetGeneralSettingsAsync();
             return settings.IsEmailSetupComplete;
         }
+        public async Task<bool> ActivateEmailSetup()
+        {
+            try
+            {
+                var settings = await GetGeneralSettingsAsync();
+                settings.IsEmailSetupComplete = true;
+                await _dataContext.UpdateAsync(settings);
+                return settings.IsEmailSetupComplete;
+            }
+            catch (Exception ex)
+            {
+                await _logger.LogAsync(ex.Message);
+                return false;
+            }
+        }
 
         public async Task<bool> EPaymentIsConfiguredAsync()
         {

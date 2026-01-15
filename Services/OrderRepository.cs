@@ -142,9 +142,10 @@ public class OrderRepository : IOrderRepository
 
             response.Success = true;
             response.Data = orderEntity;
-            var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id.ToString() == orderDto.UserId);
+            var userId = Guid.Parse(orderDto?.UserId ?? Guid.Empty.ToString());
+            var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id == userId);
             var emailSetup = await _appSettings.IsEmailSetupComplete();
-            if(emailSetup)
+            if(emailSetup && user is not null)
             {
                 var order = (await GetOrderByParamsAsync(orderEntity.Id)).FirstOrDefault();
                 await _emailService.SendOrderConfirmationAsync(user.Email,order);

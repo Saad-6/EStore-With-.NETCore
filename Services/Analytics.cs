@@ -21,7 +21,8 @@ public class Analytics : IAnalyticsService
         var now = DateTime.UtcNow;
 
         var fromDate = from ?? GetStartDateFromTimeLine(timeLine ?? TimeLine.Weekly);
-        var toDate = to ?? now;
+        var toDate = to?.Date.AddDays(1) ?? now;  // Add 1 day to include full end date
+        orderQuery = orderQuery.Where(o => o.Created >= fromDate && o.Created < toDate);
 
         orderQuery = orderQuery.Where(o => o.Created >= fromDate && o.Created <= toDate);
         

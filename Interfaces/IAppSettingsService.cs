@@ -19,6 +19,6 @@ public interface IAppSettingsService
     Task<bool> IsEmailSetupComplete();
     Task<bool> EPaymentIsConfiguredAsync();
     Task DisableEPaymentMethodAsync();
-    
+    Task<bool> ActivateEmailSetup();
     Task DisableSmtpEmailAsync();
 }

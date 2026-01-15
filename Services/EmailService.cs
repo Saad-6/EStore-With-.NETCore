@@ -193,6 +193,7 @@ public class EmailService : IEmailService
             {
                 return await UpdateCredentialsAsync(configuration);
             }
+            
             await _dataContext.InsertAsync(new EmailConfigurationEntity
             {
                 Email = configuration.Email,
@@ -200,7 +201,7 @@ public class EmailService : IEmailService
                 Port = configuration.Port,
                 Server = configuration.Server,
             });
-
+            await _appSettingsService.ActivateEmailSetup();
         }
         catch (Exception ex)
         {
@@ -226,6 +227,7 @@ public class EmailService : IEmailService
             emailConfig.Server = configuration.Server;
             emailConfig.Email = configuration.Email;
             await _dataContext.UpdateAsync(emailConfig);
+            await _appSettingsService.ActivateEmailSetup();
             return response;
         }
         catch(Exception ex)
