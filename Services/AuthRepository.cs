@@ -168,7 +168,7 @@ public class AuthRepository : IAuthRepository
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Error = ex.Message, Success = false };
         }
     }

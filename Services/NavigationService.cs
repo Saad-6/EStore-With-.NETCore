@@ -89,7 +89,7 @@ public class NavigationService : INavigationService
             }
             catch(Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
             }
 
         }
@@ -120,7 +120,7 @@ public class NavigationService : INavigationService
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             response.Success = false;
         }
 
@@ -165,7 +165,7 @@ public class NavigationService : INavigationService
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new List<LinkDTO>();
         }
     }
@@ -215,7 +215,7 @@ public class NavigationService : INavigationService
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new List<LinkDTO>();
         }
 
@@ -234,7 +234,7 @@ public class NavigationService : INavigationService
         catch(Exception ex)
         {
             response.Success = false;
-           await _logger.LogAsync(ex.Message);
+           await _logger.LogAsync(ex.ToString());
         }
 
         return response;

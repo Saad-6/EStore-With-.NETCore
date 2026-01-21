@@ -175,7 +175,7 @@ namespace EStore.Services
                 catch(Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    await _logger.LogAsync(ex.Message);
+                    await _logger.LogAsync(ex.ToString());
                     response.Success = false;
                     response.Error = ex.Message;
                 }
@@ -238,7 +238,7 @@ namespace EStore.Services
                 {
                     // Rollback the transaction if something goes wrong
                     await transaction.RollbackAsync();
-                    await _logger.LogAsync(ex.Message);
+                    await _logger.LogAsync(ex.ToString());
                     response.Success = false;
                     response.Error = ex.Message;
                 }
@@ -270,7 +270,7 @@ namespace EStore.Services
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    await _logger.LogAsync(ex.Message);
+                    await _logger.LogAsync(ex.ToString());
                     return new Response { Success = false, Error = ex.Message };
                 }
             }
@@ -294,7 +294,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 throw new Exception("An error occurred while fetching delivery settings.", ex);
             }
         }
@@ -325,7 +325,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 throw new Exception("An error occurred while fetching currency settings.", ex);
             }
 
@@ -352,7 +352,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 return false;
             }
         }
@@ -385,7 +385,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message); 
+                await _logger.LogAsync(ex.ToString()); 
             }
         }
 
@@ -410,7 +410,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message); 
+                await _logger.LogAsync(ex.ToString()); 
             }
 
         }
@@ -483,7 +483,7 @@ namespace EStore.Services
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 return new StoreSettingsEntity();
             }
 

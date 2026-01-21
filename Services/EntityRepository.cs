@@ -25,7 +25,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Success = false, Error = ex.Message };
         }
         return new Response { Success = true };
@@ -39,7 +39,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Error = ex.Message, Success = false };
 
         }
@@ -55,7 +55,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             throw new Exception(ex.Message, ex);
         }
          
@@ -70,7 +70,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             throw new Exception(ex.Message, ex);
         }
     }
@@ -83,7 +83,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             throw new Exception(ex.Message, ex);
         }
         
@@ -99,7 +99,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Error = ex.Message, Success = false };
         }
         
@@ -113,7 +113,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             throw new Exception(ex.Message, ex);
         }
     }
@@ -127,7 +127,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Error = ex.Message, Success = false };
         }
     }
@@ -140,7 +140,7 @@ public class EntityRepository<T> : IRepository<T> where T : BaseEntity
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             throw new Exception(ex.Message, ex);
         }
     }

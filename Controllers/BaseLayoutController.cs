@@ -117,7 +117,11 @@ public class BaseLayoutController : ControllerBase
         try
         {
             var response = await _stripService.UpdateStrip(model);
-            return Result(response);
+            if(response.Success)
+            {
+                return Result(response);
+            }
+            return BadRequest(response);
         }
         catch (Exception ex)
         {

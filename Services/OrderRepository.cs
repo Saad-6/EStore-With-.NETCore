@@ -155,7 +155,7 @@ public class OrderRepository : IOrderRepository
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             response.Success = false;
             response.Error = $"Failed to create order: {ex.Message}";
         }

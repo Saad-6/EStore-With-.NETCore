@@ -67,7 +67,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new List<PageCardDTO>();
         }
     }
@@ -266,7 +266,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return null;
@@ -285,7 +285,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return null;
@@ -485,7 +485,7 @@ public class PageService : IPageService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 _response.Success = false;
                 _response.Error = ex.Message;
                 return _response;
@@ -860,7 +860,7 @@ public class PageService : IPageService
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 _response.Success = false;
                 _response.Error = ex.Message;
                 return _response;
@@ -911,7 +911,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return _response;
@@ -1038,7 +1038,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return _response;
@@ -1332,7 +1332,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return _response;
@@ -1379,7 +1379,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return _response;
@@ -1427,7 +1427,7 @@ public class PageService : IPageService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Success = false;
             _response.Error = ex.Message;
             return _response;

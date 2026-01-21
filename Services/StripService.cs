@@ -40,7 +40,7 @@ public class StripService : IStripService
         }
         catch (Exception ex)
         {
-            await Log(ex.Message);
+            await Log(ex.ToString());
         }
 
         return response;
@@ -65,7 +65,7 @@ public class StripService : IStripService
         }
         catch (Exception ex)
         {
-            await Log(ex.Message);
+            await Log(ex.ToString());
         }
         return response;
     }
@@ -90,7 +90,7 @@ public class StripService : IStripService
         }
         catch(Exception ex)
         {
-            await Log(ex.Message);
+            await Log(ex.ToString());
         }
         return new StripDTO();
     }
@@ -107,15 +107,27 @@ public class StripService : IStripService
             }
             else
             {
-                stripInDb.BackgroundColor = strip.BackgroundColor;
-                stripInDb.TextColor = strip.TextColor;
-                stripInDb.IsActive = strip.IsActive;
-                await _context.UpdateAsync(stripInDb);
+                var result = await _context.TopStrips
+                    .Where(m => m.Id == strip.Id)
+                    .Set(s => s.BackgroundColor, strip.BackgroundColor)
+                    .Set(s => s.TextColor, strip.TextColor)
+                    .Set(s => s.IsActive, strip.IsActive)
+                    .UpdateAsync();
+
+                if (result == 0)
+                {
+                    response.Success = false;
+                    response.Error = "Strip Not Found";
+                }
+                else
+                {
+                    response.Success = true;
+                }
             }
         }
         catch (Exception ex)
         {
-            await Log(ex.Message);
+            await Log(ex.ToString());
         }
         return response;
     }
@@ -124,22 +136,20 @@ public class StripService : IStripService
     {
         try
         {
-            var stripTextInDb = await _context.StripTexts.FirstOrDefaultAsync(m => m.Id == stripTextId);
+            var result = await _context.StripTexts
+                .Where(m => m.Id == stripTextId)
+                .Set(s => s.Text, stripText)
+                .UpdateAsync();
 
-            if (stripTextInDb == null)
+            if (result == 0)
             {
                 response.Success = false;
                 response.Error = "Strip Text Not Found";
             }
-            else
-            {
-                stripTextInDb.Text = stripText;
-                await _context.UpdateAsync(stripTextInDb);
-            }
         }
         catch (Exception ex)
         {
-            await Log(ex.Message);
+            await Log(ex.ToString());
         }
         return response;
     }

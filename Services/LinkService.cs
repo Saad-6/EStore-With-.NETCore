@@ -55,7 +55,7 @@ public class LinkService : ILinkService
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             response.Success = false;
             response.Error = "An error occurred while updating the link display order";
         }
@@ -88,7 +88,7 @@ public class LinkService : ILinkService
             }
             catch (Exception ex)
             {
-                await _logger.LogAsync(ex.Message);
+                await _logger.LogAsync(ex.ToString());
                 return;
             }
 

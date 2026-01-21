@@ -14,7 +14,7 @@ public class ReviewController : ControllerBase
     {
         _reviewService = reviewService;
     }
-    [HttpPost("Review/{productId}")]
+    [HttpPost("{productId}")]
     public async Task<IActionResult> AddReview([FromRoute] int productId, [FromBody] ReviewDTO reviewDto)
     {
         var response = await _reviewService.GiveReviewAsync(productId, reviewDto);

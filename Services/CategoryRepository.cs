@@ -58,7 +58,7 @@ public class CategoryRepository : ICategoryRepository
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Error = ex.Message;
             _response.Success = false;
         }
@@ -96,7 +96,7 @@ public class CategoryRepository : ICategoryRepository
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             _response.Error = ex.Message;
             _response.Success = false;
         }
@@ -116,7 +116,7 @@ public class CategoryRepository : ICategoryRepository
         }
         catch(Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return false;
         }
     }
@@ -151,7 +151,7 @@ public class CategoryRepository : ICategoryRepository
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync($"Seeding failed: {ex.Message}");
+            await _logger.LogAsync($"Seeding failed: {ex.ToString()}");
             return false;
         }
     }

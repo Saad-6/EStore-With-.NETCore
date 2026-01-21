@@ -41,7 +41,7 @@ public class ProductRepository : IProductRepository
         }
         catch (Exception ex)
         {
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Success = false, Error = ex.Message };
         }
 
@@ -114,7 +114,7 @@ public class ProductRepository : IProductRepository
         {
             // Rollback transaction
             await transaction.RollbackAsync();
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Success = false, Error = ex.Message };
         }
         finally
@@ -493,7 +493,7 @@ private IQueryable<Product> GetProductQueryPaged(
         catch (Exception ex)
         {
             transaction.Rollback();
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Success = false, Error = ex.Message };
         }
         finally
@@ -536,7 +536,7 @@ private IQueryable<Product> GetProductQueryPaged(
         {
             response.Error = ex.Message;
             response.Success = false;
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
         }
         return response;
     }
@@ -857,7 +857,7 @@ private IQueryable<Product> GetProductQueryPaged(
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
             return new Response { Success = false, Error = ex.Message };
         }
         finally
@@ -921,7 +921,7 @@ private IQueryable<Product> GetProductQueryPaged(
         {
             response.Success = false;
             response.Error = $"Failed to get variants and options: {ex.Message}";
-            await _logger.LogAsync(ex.Message);
+            await _logger.LogAsync(ex.ToString());
         }
 
         return response;
