@@ -12,6 +12,8 @@ public class UserOrder
     public Address Address { get; set; }
     public DateTime Created { get; set; } = DateTime.UtcNow;
     public Status Status { get; set; } = Status.Pending;
+    public string PaymentMethod { get; set; } = "cod";
+    public bool PaymentProcessed { get; set; } = false;
 
     public UserOrder()
     {

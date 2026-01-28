@@ -10,6 +10,7 @@ public class CurrencySchema : Migration
     {
         Create.Table(nameof(CurrencyEntity))
             .WithColumn(nameof(CurrencyEntity.Id)).AsInt32().PrimaryKey().Identity()
+            .WithColumn(nameof(CurrencyEntity.Code)).AsString(10).Nullable()
             .WithColumn(nameof(CurrencyEntity.Name)).AsString(100).Nullable()
             .WithColumn(nameof(CurrencyEntity.Symbol)).AsString(20).Nullable()
             .WithColumn(nameof(CurrencyEntity.LeftOriented)).AsBoolean().Nullable();

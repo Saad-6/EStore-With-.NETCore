@@ -17,7 +17,7 @@ public class PaymentGatewayHandler : IPaymentGatewayHandler
     }
     public async Task<PaymentGatewayEntity> GetActiveEPaymentMethodAsync()
     {
-        return await _altDataContext.PaymentGateways.FirstOrDefaultAsync();
+        return await _altDataContext.PaymentGateways.OrderByDescending(m=>m.CreatedAt).FirstOrDefaultAsync(m=>m.IsActive);
     }
 
     public async Task<Response> UpdatePaymentMethodAsync(PaymentGatewayEntity entity)
@@ -37,16 +37,23 @@ public class PaymentGatewayHandler : IPaymentGatewayHandler
         // Update
         else
         {
-            var exists = await _altDataContext.PaymentGateways
-                .AnyAsync(m => m.Id == entity.Id);
+            var existing = await _altDataContext.PaymentGateways
+                .FirstOrDefaultAsync(m => m.Id == entity.Id);
 
-            if (!exists)
+            if (existing == null)
             {
                 return new Response { Success = false, Error = "No existing payment with such credentials found" };
             }
 
-            entity.UpdatedAt = DateTime.UtcNow;
-            await _altDataContext.UpdateAsync(entity);
+            // Update only the fields that should change, preserve CreatedAt and keep IsActive=true
+            existing.Name = entity.Name;
+            existing.SecretKey = entity.SecretKey;
+            existing.PublicKey = entity.PublicKey;
+            existing.WebhookSecret = entity.WebhookSecret;
+            existing.IsActive = true; // Always keep active when updating through this endpoint
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            await _altDataContext.UpdateAsync(existing);
 
         }
         var settings = await _appSettingsService.GetGeneralSettingsAsync();

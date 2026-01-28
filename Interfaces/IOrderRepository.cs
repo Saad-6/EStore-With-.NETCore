@@ -14,4 +14,5 @@ public interface IOrderRepository
 
     Task<(List<UserOrder>, int)> GetUserOrders(string userId, int page = 1, int size = 5);
     Task<bool> UpdateOrderStatus(string orderId, Status status);
+    Task<int> CancelAbandonedPaymentsAsync(int expiryMinutes = 30);
 }

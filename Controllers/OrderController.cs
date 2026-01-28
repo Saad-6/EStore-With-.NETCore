@@ -10,10 +10,12 @@ using Microsoft.AspNetCore.Mvc;
 public class OrderController : ControllerBase
 {
     private readonly IOrderRepository _orderService;
+    private readonly ILogRepository _logRepository;
 
-    public OrderController(IOrderRepository orderService)
+    public OrderController(IOrderRepository orderService, ILogRepository logRepository)
     {
         _orderService = orderService;
+        _logRepository = logRepository;
     }
 
     [HttpPost]
@@ -31,12 +33,22 @@ public class OrderController : ControllerBase
             {
                 return BadRequest(response.Error);
             }
-            var order = (OrderEntity)response.Data;
-            return CreatedAtAction(nameof(GetOrder), new { id = order.Id }, order);
+
+            // Check if response data is payment intent (for card payments) or order entity (for COD)
+            if (response.Data is OrderEntity order)
+            {
+                // COD order - return the order entity
+                return CreatedAtAction(nameof(GetOrder), new { id = order.Id }, order);
+            }
+            else
+            {
+                // Card payment - return the payment intent data (contains ClientSecret)
+                return Ok(response.Data);
+            }
         }
         catch (Exception ex)
         {
-            // Log the exception
+            await _logRepository.LogAsync($"Error creating order: {ex}");
             return StatusCode(500, "An error occurred while processing your order.");
         }
     }
@@ -94,5 +106,24 @@ public class OrderController : ControllerBase
             return NotFound();
         }
         return Ok(orders);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("cleanup-abandoned")]
+    public async Task<IActionResult> CleanupAbandonedPayments([FromQuery] int expiryMinutes = 30)
+    {
+        try
+        {
+            var cancelledCount = await _orderService.CancelAbandonedPaymentsAsync(expiryMinutes);
+            return Ok(new {
+                message = $"Successfully cancelled {cancelledCount} abandoned payment orders",
+                cancelledCount = cancelledCount
+            });
+        }
+        catch (Exception ex)
+        {
+            await _logRepository.LogAsync($"Error cleaning up abandoned payments: {ex}");
+            return StatusCode(500, "An error occurred while cleaning up abandoned payments.");
+        }
     }
 }

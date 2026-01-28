@@ -3,11 +3,13 @@
 
 public class OrderCreateDto
 {
+    public string? OrderId { get; set; }
     public List<CartItemDto> CartItems { get; set; }
     public AddressDto Address { get; set; }
     public string PaymentMethod { get; set; }
     public decimal Total { get; set; }
     public string? UserId { get; set; }
+    public string? Email { get; set; }
 }
 
 
@@ -35,4 +37,5 @@ public class AddressDto
     public string City { get; set; }
     public string? ZipCode { get; set; }
     public string PhoneNumber { get; set; }
+    public string? Email { get; set; }
 }

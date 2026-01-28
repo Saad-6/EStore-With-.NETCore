@@ -15,14 +15,15 @@ public class OrderRepository : IOrderRepository
     private readonly IEmailService _emailService;
     private readonly IAppSettingsService _appSettings;
     private readonly ILogRepository _logger;
-    private IOrderRepository _orderRepositoryImplementation;
+    private readonly IPaymentGatewayFactory _paymentGatewayFactory;
 
-    public OrderRepository(IAltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings)
+    public OrderRepository(IAltDataContext dataContext, ILogRepository logger, IEmailService emailService, IAppSettingsService appSettings, IPaymentGatewayFactory paymentGatewayFactory)
     {
         _dataContext = dataContext;
         _logger = logger;
         _emailService = emailService;
         _appSettings = appSettings;
+        _paymentGatewayFactory = paymentGatewayFactory;
     }
     public async Task<Response> CreateOrderAsync(OrderCreateDto orderDto)
     {
@@ -137,19 +138,42 @@ public class OrderRepository : IOrderRepository
             {
                 await _dataContext.BulkCopyAsync(selectedVariants);
             }
-            
+            var ePayment = orderDto.PaymentMethod != null && orderDto.PaymentMethod.ToLower() != "cod";
+            if (ePayment)
+            {
+                var paymentGateway = await _paymentGatewayFactory.GetPaymentGatewayAsync();
+                if(paymentGateway == null)
+                {
+                    throw new Exception("Payment gateway not found");
+                }
+                // Set the OrderId in the DTO for payment gateway metadata
+                orderDto.OrderId = orderEntity.Id;
+                var paymentResponse = await paymentGateway.CreatePaymentAsync(orderDto);
+                if(!paymentResponse.Success)
+                {
+                    throw new Exception($"Payment failed: {paymentResponse.Error}");
+                }
+                response.Data = paymentResponse.Data;
+            }
+            else
+            {
+                response.Data = orderEntity;
+            }
             await transaction.CommitAsync();
 
             response.Success = true;
-            response.Data = orderEntity;
+
             var userId = Guid.Parse(orderDto?.UserId ?? Guid.Empty.ToString());
             var user = await _dataContext.Users.FirstOrDefaultAsync(m => m.Id == userId);
             var emailSetup = await _appSettings.IsEmailSetupComplete();
-            if(emailSetup && user is not null)
+
+            // Send email to logged-in user or guest with email
+            string? recipientEmail = user?.Email ?? orderDto.Email ?? orderDto.Address?.Email;
+
+            if(emailSetup && !string.IsNullOrEmpty(recipientEmail))
             {
                 var order = (await GetOrderByParamsAsync(orderEntity.Id)).FirstOrDefault();
-                await _emailService.SendOrderConfirmationAsync(user.Email,order);
-
+                await _emailService.SendOrderConfirmationAsync(recipientEmail, order, isAwaitingPayment: ePayment);
             }
         }
         catch (Exception ex)
@@ -159,7 +183,6 @@ public class OrderRepository : IOrderRepository
             response.Success = false;
             response.Error = $"Failed to create order: {ex.Message}";
         }
-
         return response;
     }
 
@@ -209,6 +232,8 @@ public class OrderRepository : IOrderRepository
                     Total = orderEntity.Total,
                     Created = orderEntity.Created,
                     Status = Enum.Parse<Status>(orderEntity.Status, ignoreCase: true),
+                    PaymentMethod = orderEntity.PaymentMethod,
+                    PaymentProcessed = orderEntity.PaymentProcessed,
                     Address = MapAddress(addresses.FirstOrDefault(a => a.Id == orderEntity.AddressId)),
                     User = users.FirstOrDefault(u => u.Id.ToString() == orderEntity.UserId) is UserEntity ue ? MapUser(ue) : null,
                     CartItems = cartItemsGrouped.ContainsKey(orderEntity.Id)
@@ -293,6 +318,8 @@ public class OrderRepository : IOrderRepository
                 Total = order.Total,
                 Created = order.Created,
                 Status = Enum.Parse<Status>(order.Status, ignoreCase: true),
+                PaymentMethod = order.PaymentMethod,
+                PaymentProcessed = order.PaymentProcessed,
                 Address = MapAddress(addressEntity),
                 User = userEntity != null ? MapUser(userEntity) : null,
                 CartItems = cartItemsGrouped.ContainsKey(order.Id)
@@ -481,6 +508,67 @@ public class OrderRepository : IOrderRepository
         catch (Exception ex)
         {
             await _logger.LogAsync( $"Error fetching orders for user {userId} :{ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task<int> CancelAbandonedPaymentsAsync(int expiryMinutes = 30)
+    {
+        try
+        {
+            var cutoffTime = DateTime.UtcNow.AddMinutes(-expiryMinutes);
+
+            // Find orders that are:
+            // 1. Not COD (online payment)
+            // 2. Payment not processed
+            // 3. Still in pending status
+            // 4. Created more than expiryMinutes ago
+            var abandonedOrders = await _dataContext.Orders
+                .Where(o => o.PaymentMethod.ToLower() != "cod"
+                    && !o.PaymentProcessed
+                    && o.Status.ToLower() == "pending"
+                    && o.Created < cutoffTime)
+                .ToListAsync();
+
+            if (!abandonedOrders.Any())
+            {
+                await _logger.LogAsync("No abandoned orders found");
+                return 0;
+            }
+
+            var cancelledCount = 0;
+            foreach (var order in abandonedOrders)
+            {
+                // Get cart items for this order to restore stock
+                var cartItems = await _dataContext.CartItems
+                    .Where(ci => ci.OrderEntityId == order.Id)
+                    .ToListAsync();
+
+                // Restore stock for each product
+                foreach (var cartItem in cartItems)
+                {
+                    var product = await _dataContext.Products
+                        .FirstOrDefaultAsync(p => p.Id == cartItem.ProductId);
+
+                    if (product != null)
+                    {
+                        product.Stock += cartItem.Quantity;
+                        await _dataContext.UpdateAsync(product);
+                    }
+                }
+
+                // Mark order as cancelled instead of deleting
+                order.Status = "cancelled";
+                await _dataContext.UpdateAsync(order);
+                cancelledCount++;
+            }
+
+            await _logger.LogAsync($"Cancelled {cancelledCount} abandoned payment orders");
+            return cancelledCount;
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error cancelling abandoned payments: {ex.Message}");
             throw;
         }
     }

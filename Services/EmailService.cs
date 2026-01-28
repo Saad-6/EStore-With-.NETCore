@@ -51,14 +51,24 @@ public class EmailService : IEmailService
   
     }
 
-    public async Task<Response> SendOrderConfirmationAsync(string email, UserOrder order)
+    public async Task<Response> SendOrderConfirmationAsync(string email, UserOrder order, bool isAwaitingPayment)
     {
         var siteSettings = (await _storeSettings.GetAllAsync()).FirstOrDefault();
         var address = order.Address;
         var fullAddress = address.City + address.StreetAddress + "Zip Cod : " + address.ZipCode;
         var siteName = siteSettings?.SiteName ?? "Our Store";
 
-        var subject = $"{siteName} - Order Confirmation #{order.Id}";
+        string subject = string.Empty;
+        if (isAwaitingPayment)
+        {
+            subject = $"{siteName} - Order Payment Pending for: #{order.Id}";
+
+        }
+        else
+        {
+            subject = $"{siteName} - Order Confirmation #{order.Id}";
+
+        }
 
         var itemsHtml = string.Join("", order.CartItems.Select(item =>
         {

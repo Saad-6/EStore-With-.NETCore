@@ -42,6 +42,7 @@ public interface IAltDataContext : IDataContext // Inherit from IDataContext for
     ITable<VariantOptionEntity> VariantOptions { get; }
      ITable<ReviewSectionEntity> ReviewSections { get; }
     ITable<PaymentGatewayEntity> PaymentGateways { get; }
+    ITable<PaymentTransactionEntity> PaymentTransactions { get; }
     ITable<SelectedVariantEntity> SelectedVariants { get; }
      ITable<CarouselSectionEntity> CarouselSections { get; }
     ITable<EmailConfigurationEntity> EmailConfiguration { get; }

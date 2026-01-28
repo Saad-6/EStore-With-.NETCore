@@ -110,6 +110,19 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 
+// Log webhook requests
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/Payment/webhook"))
+    {
+        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+        logger.LogInformation($"Webhook request received: {context.Request.Method} {context.Request.Path}");
+        logger.LogInformation($"Content-Type: {context.Request.ContentType}");
+        logger.LogInformation($"Has Stripe-Signature: {context.Request.Headers.ContainsKey("Stripe-Signature")}");
+    }
+    await next();
+});
+
 app.UseAuthorization();
 
 app.UseAuthorization();

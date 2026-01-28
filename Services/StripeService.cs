@@ -3,18 +3,30 @@ using EStore.Interfaces;
 using EStore.Models;
 using EStore.Models.Order;
 using Stripe;
+using LinqToDB;
 
 namespace EStore.Services;
 
 public class StripePaymentGateway : IPaymentGateway
 {
     private readonly IPaymentGatewayHandler _paymentGatewayHandler;
-    private readonly IAltDataContext _altDataContext; // Injected for potential DB updates in webhooks, etc.
+    private readonly IAltDataContext _altDataContext;
+    private readonly IAppSettingsService _appSettingsService;
+    private readonly IPaymentTransactionService _paymentTransactionService;
+    private readonly ILogRepository _logger;
 
-    public StripePaymentGateway(IPaymentGatewayHandler paymentGatewayHandler, IAltDataContext altDataContext)
+    public StripePaymentGateway(
+        IPaymentGatewayHandler paymentGatewayHandler,
+        IAltDataContext altDataContext,
+        IAppSettingsService appSettingsService,
+        IPaymentTransactionService paymentTransactionService,
+        ILogRepository logger)
     {
         _paymentGatewayHandler = paymentGatewayHandler;
         _altDataContext = altDataContext;
+        _appSettingsService = appSettingsService;
+        _paymentTransactionService = paymentTransactionService;
+        _logger = logger;
     }
 
     private async Task<PaymentGatewayEntity> GetActiveGatewayAsync()
@@ -37,10 +49,11 @@ public class StripePaymentGateway : IPaymentGateway
         try
         {
             var gateway = await GetActiveGatewayAsync();
-            StripeConfiguration.ApiKey = gateway.SecretKey; // Assuming SecretKey property
+            StripeConfiguration.ApiKey = gateway.SecretKey;
+            var currencySettings = await _appSettingsService.GetCurrencySettingsAsync();
 
             var amount = (long)(orderDto.Total * 100); // Convert to cents
-            var currency = "usd"; // Configurable in production, perhaps from app settings
+            var currency = currencySettings.Code.ToLower();
 
             var options = new PaymentIntentCreateOptions
             {
@@ -52,6 +65,7 @@ public class StripePaymentGateway : IPaymentGateway
                 },
                 Metadata = new Dictionary<string, string>
                 {
+                    { "OrderId", orderDto.OrderId ?? string.Empty },
                     { "UserId", orderDto.UserId ?? "Guest" },
                     { "OrderTotal", orderDto.Total.ToString() },
                     // Add more if needed, e.g., serialized cart items for webhook processing
@@ -69,18 +83,35 @@ public class StripePaymentGateway : IPaymentGateway
             var service = new PaymentIntentService();
             var paymentIntent = await service.CreateAsync(options);
 
+            // Save payment transaction for tracking and idempotency
+            var idempotencyKey = $"{orderDto.OrderId}_{DateTime.UtcNow.Ticks}";
+            await _paymentTransactionService.CreateTransactionAsync(
+                orderId: orderDto.OrderId ?? string.Empty,
+                paymentIntentId: paymentIntent.Id,
+                paymentMethod: "stripe",
+                amount: orderDto.Total,
+                currency: currency,
+                clientSecret: paymentIntent.ClientSecret,
+                idempotencyKey: idempotencyKey
+            );
+
             return new Response
             {
                 Success = true,
-                Data = new { ClientSecret = paymentIntent.ClientSecret }
+                Data = new {
+                    ClientSecret = paymentIntent.ClientSecret,
+                    OrderId = orderDto.OrderId
+                }
             };
         }
         catch (StripeException ex)
         {
+            await _logger.LogAsync($"Stripe error creating payment: {ex.StripeError.Message}");
             return new Response { Success = false, Error = $"Stripe error: {ex.StripeError.Message}" };
         }
         catch (Exception ex)
         {
+            await _logger.LogAsync($"Error creating payment: {ex}");
             return new Response { Success = false, Error = $"Unexpected error: {ex.Message}" };
         }
     }
@@ -94,11 +125,12 @@ public class StripePaymentGateway : IPaymentGateway
 
             var service = new PaymentIntentService();
             var paymentIntent = await service.GetAsync(paymentId);
-
-            return paymentIntent.Status == "succeeded";
+            var paymentStatus = paymentIntent.Status;
+            return paymentStatus == "succeeded";
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            await _logger.LogAsync($"Error verifying payment: {ex.Message} {ex.ToString()}");
             return false;
         }
     }
@@ -109,54 +141,252 @@ public class StripePaymentGateway : IPaymentGateway
         {
             var gateway = await GetActiveGatewayAsync();
             StripeConfiguration.ApiKey = gateway.SecretKey;
-            var webhookSecret = gateway.WebhookSecret; // Assuming WebhookSecret property
+            var webhookSecret = gateway.WebhookSecret; // WebhookSecret property
 
-            var json = await new StreamReader(request.Body).ReadToEndAsync();
+            await _logger.LogAsync($"Webhook received - Secret configured: {!string.IsNullOrEmpty(webhookSecret)}");
+
+            // Ensure we're at the beginning of the stream
+            if (request.Body.CanSeek)
+            {
+                request.Body.Position = 0;
+            }
+
+            // Read the request body as a string
+            string json;
+            using (var reader = new StreamReader(request.Body, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                json = await reader.ReadToEndAsync();
+            }
+
+            // Reset for potential re-reads
+            if (request.Body.CanSeek)
+            {
+                request.Body.Position = 0;
+            }
+
+            await _logger.LogAsync($"Webhook body length: {json?.Length ?? 0}");
+
+            if (string.IsNullOrEmpty(json))
+            {
+                await _logger.LogAsync("Webhook body is empty");
+                return false;
+            }
+
             Event stripeEvent;
 
             try
             {
+                var signature = request.Headers["Stripe-Signature"].ToString();
+                await _logger.LogAsync($"Stripe signature present: {!string.IsNullOrEmpty(signature)}");
+
+                if (string.IsNullOrEmpty(signature))
+                {
+                    await _logger.LogAsync("Stripe-Signature header is missing");
+                    return false;
+                }
+
                 stripeEvent = EventUtility.ConstructEvent(
                     json,
-                    request.Headers["Stripe-Signature"],
-                    webhookSecret
+                    signature,
+                    webhookSecret,
+                    throwOnApiVersionMismatch: false
                 );
+
+                await _logger.LogAsync($"Webhook event verified successfully: {stripeEvent.Type}");
             }
-            catch (StripeException)
+            catch (StripeException ex)
             {
+                await _logger.LogAsync($"Webhook signature verification failed: {ex.Message}");
                 return false; // Invalid signature
             }
 
             // Handle the event
-            //switch (stripeEvent.Type)
-            //{
-            //    case Events.PaymentIntentSucceeded:
-            //        var paymentIntent = stripeEvent.Data.Object as PaymentIntent;
-            //        // TODO: Update order status in DB using _altDataContext
-            //        // e.g., Find order by metadata, set to Paid
-            //        // var userId = paymentIntent.Metadata["UserId"];
-            //        // await _altDataContext.Orders.Where(o => o.UserId == userId && o.Status == "Pending").Set(o => o.Status, "Paid").UpdateAsync();
-            //        break;
+            switch (stripeEvent.Type)
+            {
+                case "payment_intent.succeeded":
+                    var paymentIntent = stripeEvent.Data.Object as PaymentIntent;
+                    if (paymentIntent != null)
+                    {
+                        await HandlePaymentSucceededAsync(paymentIntent);
+                    }
+                    break;
 
-            //    case Events.PaymentIntentPaymentFailed:
-            //        // TODO: Handle failure, update order to Failed
-            //        break;
+                case "payment_intent.payment_failed":
+                    var failedPaymentIntent = stripeEvent.Data.Object as PaymentIntent;
+                    if (failedPaymentIntent != null)
+                    {
+                        await HandlePaymentFailedAsync(failedPaymentIntent);
+                    }
+                    break;
 
-            //    case Events.ChargeRefunded:
-            //        // TODO: Handle refund
-            //        break;
+                case "payment_intent.canceled":
+                    var canceledPaymentIntent = stripeEvent.Data.Object as PaymentIntent;
+                    if (canceledPaymentIntent != null)
+                    {
+                        await HandlePaymentCanceledAsync(canceledPaymentIntent);
+                    }
+                    break;
 
-            //    // Add more event handlers as needed for production
-            //    default:
-            //        // Unhandled event
-            //        break;
-            //}
+                case "charge.refunded":
+                    var charge = stripeEvent.Data.Object as Charge;
+                    if (charge != null)
+                    {
+                        await HandleChargeRefundedAsync(charge);
+                    }
+                    break;
+
+                default:
+                    await _logger.LogAsync($"Unhandled webhook event type: {stripeEvent.Type}");
+                    break;
+            }
 
             return true;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            await _logger.LogAsync($"Error handling webhook: {ex}");
             return false;
+        }
+    }
+
+    private async Task HandlePaymentSucceededAsync(PaymentIntent paymentIntent)
+    {
+        try
+        {
+            // Check for idempotency - prevent duplicate processing
+            var alreadyProcessed = await _paymentTransactionService.IsPaymentAlreadyProcessedAsync(paymentIntent.Id);
+            if (alreadyProcessed)
+            {
+                await _logger.LogAsync($"Payment {paymentIntent.Id} already processed, skipping");
+                return;
+            }
+
+            // Update payment transaction status
+            await _paymentTransactionService.UpdateTransactionStatusAsync(paymentIntent.Id, "succeeded");
+
+            // Get order ID from metadata
+            if (paymentIntent.Metadata.TryGetValue("OrderId", out var orderId) && !string.IsNullOrEmpty(orderId))
+            {
+                // Update order status and mark payment as processed
+                var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+                if (order != null)
+                {
+                    order.PaymentProcessed = true;
+                    order.Status = "confirmed";
+                    await _altDataContext.UpdateAsync(order);
+                    await _logger.LogAsync($"Order {orderId} payment confirmed");
+                }
+                else
+                {
+                    await _logger.LogAsync($"Order {orderId} not found for payment {paymentIntent.Id}");
+                }
+            }
+            else
+            {
+                await _logger.LogAsync($"No OrderId in metadata for payment {paymentIntent.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error handling payment succeeded: {ex}");
+        }
+    }
+
+    private async Task HandlePaymentFailedAsync(PaymentIntent paymentIntent)
+    {
+        try
+        {
+            var failureReason = paymentIntent.LastPaymentError?.Message ?? "Unknown error";
+
+            // Update payment transaction status
+            await _paymentTransactionService.UpdateTransactionStatusAsync(
+                paymentIntent.Id,
+                "failed",
+                failureReason);
+
+            // Get order ID from metadata
+            if (paymentIntent.Metadata.TryGetValue("OrderId", out var orderId) && !string.IsNullOrEmpty(orderId))
+            {
+                // Update order status
+                var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+                if (order != null)
+                {
+                    order.Status = "cancelled";
+                    await _altDataContext.UpdateAsync(order);
+                    await _logger.LogAsync($"Order {orderId} cancelled due to payment failure: {failureReason}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error handling payment failed: {ex}");
+        }
+    }
+
+    private async Task HandlePaymentCanceledAsync(PaymentIntent paymentIntent)
+    {
+        try
+        {
+            // Update payment transaction status
+            await _paymentTransactionService.UpdateTransactionStatusAsync(
+                paymentIntent.Id,
+                "canceled",
+                "Payment was canceled");
+
+            // Get order ID from metadata
+            if (paymentIntent.Metadata.TryGetValue("OrderId", out var orderId) && !string.IsNullOrEmpty(orderId))
+            {
+                // Update order status
+                var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+                if (order != null)
+                {
+                    order.Status = "cancelled";
+                    await _altDataContext.UpdateAsync(order);
+                    await _logger.LogAsync($"Order {orderId} marked as cancelled");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error handling payment canceled: {ex}");
+        }
+    }
+
+    private async Task HandleChargeRefundedAsync(Charge charge)
+    {
+        try
+        {
+            // Get payment intent ID from charge
+            var paymentIntentId = charge.PaymentIntentId;
+            if (string.IsNullOrEmpty(paymentIntentId))
+            {
+                await _logger.LogAsync("No PaymentIntentId found in refunded charge");
+                return;
+            }
+
+            // Update payment transaction status
+            await _paymentTransactionService.UpdateTransactionStatusAsync(
+                paymentIntentId,
+                "refunded",
+                $"Refund amount: {charge.AmountRefunded / 100m}");
+
+            // Get transaction to find order ID
+            var transaction = await _paymentTransactionService.GetTransactionByPaymentIntentIdAsync(paymentIntentId);
+            if (transaction != null && !string.IsNullOrEmpty(transaction.OrderId))
+            {
+                var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == transaction.OrderId);
+                if (order != null)
+                {
+                    order.Status = "cancelled";
+                    order.PaymentProcessed = false;
+                    await _altDataContext.UpdateAsync(order);
+                    await _logger.LogAsync($"Order {transaction.OrderId} cancelled due to refund");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error handling charge refunded: {ex}");
         }
     }
 
@@ -178,7 +408,26 @@ public class StripePaymentGateway : IPaymentGateway
 
             if (refund.Status == "succeeded")
             {
-                // TODO: Update order status to Refunded in DB
+                // Update payment transaction status
+                await _paymentTransactionService.UpdateTransactionStatusAsync(
+                    paymentId,
+                    "refunded",
+                    $"Refund amount: {refund.Amount / 100m}");
+
+                // Update order status
+                var transaction = await _paymentTransactionService.GetTransactionByPaymentIntentIdAsync(paymentId);
+                if (transaction != null && !string.IsNullOrEmpty(transaction.OrderId))
+                {
+                    var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == transaction.OrderId);
+                    if (order != null)
+                    {
+                        order.Status = "cancelled";
+                        order.PaymentProcessed = false;
+                        await _altDataContext.UpdateAsync(order);
+                        await _logger.LogAsync($"Order {transaction.OrderId} cancelled due to refund");
+                    }
+                }
+
                 return new Response { Success = true, Data = refund };
             }
             else
@@ -188,11 +437,79 @@ public class StripePaymentGateway : IPaymentGateway
         }
         catch (StripeException ex)
         {
+            await _logger.LogAsync($"Stripe error during refund: {ex.StripeError.Message}");
             return new Response { Success = false, Error = $"Stripe error: {ex.StripeError.Message}" };
         }
         catch (Exception ex)
         {
+            await _logger.LogAsync($"Error during refund: {ex}");
             return new Response { Success = false, Error = $"Unexpected error: {ex.Message}" };
+        }
+    }
+
+    /// <summary>
+    /// Verifies payment status with fallback logic
+    /// Used when webhook fails or for manual verification
+    /// </summary>
+    public async Task<Response> VerifyAndUpdatePaymentStatusAsync(string orderId)
+    {
+        try
+        {
+            // Get payment transaction by order ID
+            var transaction = await _paymentTransactionService.GetTransactionByOrderIdAsync(orderId);
+            if (transaction == null)
+            {
+                return new Response { Success = false, Error = "Payment transaction not found" };
+            }
+
+            // Check if already processed (idempotency)
+            if (transaction.Status == "succeeded")
+            {
+                return new Response
+                {
+                    Success = true,
+                    Data = new { Status = transaction.Status, Message = "Payment already processed" }
+                };
+            }
+
+            // Verify with Stripe
+            var isVerified = await VerifyPaymentAsync(transaction.PaymentIntentId);
+
+            if (isVerified)
+            {
+                // Update transaction status
+                await _paymentTransactionService.UpdateTransactionStatusAsync(
+                    transaction.PaymentIntentId,
+                    "succeeded");
+
+                // Update order status
+                var order = await _altDataContext.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+                if (order != null)
+                {
+                    order.PaymentProcessed = true;
+                    order.Status = "confirmed";
+                    await _altDataContext.UpdateAsync(order);
+                }
+
+                return new Response
+                {
+                    Success = true,
+                    Data = new { Status = "succeeded", Message = "Payment verified and order updated" }
+                };
+            }
+            else
+            {
+                return new Response
+                {
+                    Success = false,
+                    Error = "Payment verification failed"
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            await _logger.LogAsync($"Error verifying payment status: {ex}");
+            return new Response { Success = false, Error = $"Verification error: {ex.Message}" };
         }
     }
 

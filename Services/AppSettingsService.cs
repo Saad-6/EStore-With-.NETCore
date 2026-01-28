@@ -105,8 +105,14 @@ namespace EStore.Services
                     {
                         var currencyName = Helper.GetCurrencyNameBySymbol(model.Currency, Helper.CURRENCIES_PATH);
 
+                        // Get the currency code from the JSON file based on the symbol
+                        var currencies = Helper.GetSimplifiedCurrencies(Helper.CURRENCIES_PATH);
+                        var matchingCurrency = currencies.FirstOrDefault(c => c.Symbol == model.Currency);
+                        var currencyCode = matchingCurrency?.Key ?? model.Currency;
+
                         var currencyId = await _dataContext.InsertWithInt32IdentityAsync(new CurrencyEntity
                         {
+                            Code = currencyCode,
                             Symbol = model.Currency,
                             Name = currencyName,
                             LeftOriented = model.CurrencyLeftOriented
@@ -205,11 +211,31 @@ namespace EStore.Services
                         return response;
                     }
 
+                    // If Code is not provided, look it up from currencies.json based on Name
+                    if (string.IsNullOrWhiteSpace(currencyDTO.Code))
+                    {
+                        var currencies = Helper.GetSimplifiedCurrencies(Helper.CURRENCIES_PATH);
+                        var matchingCurrency = currencies.FirstOrDefault(c =>
+                            string.Equals(c.Name, currencyDTO.Name, StringComparison.OrdinalIgnoreCase));
+
+                        if (matchingCurrency != null)
+                        {
+                            currencyDTO.Code = matchingCurrency.Key;
+                        }
+                        else
+                        {
+                            response.Success = false;
+                            response.Error = "Currency code could not be determined from the provided name.";
+                            return response;
+                        }
+                    }
+
                     // Check if currency settings exist and add or update accordingly
                     if (!await CurrencySettingsExistAsync())
                     {
                         await _dataContext.InsertAsync(new CurrencyEntity
                         {
+                            Code = currencyDTO.Code,
                             LeftOriented = currencyDTO.LeftOriented,
                             Symbol = currencyDTO.Symbol,
                             Name = currencyDTO.Name,
@@ -223,6 +249,7 @@ namespace EStore.Services
                             throw new NullCurrencyException();
 
                         // Update existing currency record
+                        currency.Code = currencyDTO.Code;
                         currency.LeftOriented = currencyDTO.LeftOriented;
                         currency.Symbol = currencyDTO.Symbol;
                         currency.Name = currencyDTO.Name;
@@ -316,6 +343,7 @@ namespace EStore.Services
                 // Map the currency entity to CurrencyDTO
                 var currencyDTO = new CurrencyDTO
                 {
+                    Code = currency.Code,
                     Symbol = currency.Symbol,
                     Name = currency.Name,
                     LeftOriented = currency.LeftOriented

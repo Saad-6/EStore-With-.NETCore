@@ -44,6 +44,7 @@ public class AltDataContext : DataConnection, IAltDataContext
     public ITable<ReviewSectionEntity> ReviewSections => this.GetTable<ReviewSectionEntity>();
     public ITable<ReviewContentEntity> ReviewContents => this.GetTable<ReviewContentEntity>();
     public ITable<PaymentGatewayEntity> PaymentGateways => this.GetTable<PaymentGatewayEntity>();
+    public ITable<PaymentTransactionEntity> PaymentTransactions => this.GetTable<PaymentTransactionEntity>();
     public ITable<CarouselSectionEntity> CarouselSections => this.GetTable<CarouselSectionEntity>();
     public ITable<SelectedVariantEntity> SelectedVariants => this.GetTable<SelectedVariantEntity>();
     public ITable<EmailConfigurationEntity> EmailConfiguration => this.GetTable<EmailConfigurationEntity>();

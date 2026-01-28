@@ -39,17 +39,22 @@ public static class ServiceExtensions
         services.AddScoped<IReviewService,ReviewService>();
         services.AddScoped<IFooterService,FooterService>();
         services.AddScoped<ILogRepository,LogRepository>();
-        //services.AddScoped<IPaymentGateway, StripeService>();
         services.AddScoped<IAuthRepository,AuthRepository>();
         services.AddScoped<IContactService, ContactService>();
         services.AddScoped<IOrderRepository,OrderRepository>();
         services.AddScoped<IStaticIdsService,StaticIdService>();
         services.AddScoped<IProductRepository,ProductRepository>();
         services.AddScoped<INavigationService,NavigationService>();
+        services.AddScoped<IPaymentGateway, StripePaymentGateway>();
+        services.AddScoped<IPaymentTransactionService, PaymentTransactionService>();
         services.AddScoped<ICategoryRepository,CategoryRepository>();
         services.AddScoped<IAppSettingsService, AppSettingsService>();
         services.AddScoped<IPaymentGatewayHandler,PaymentGatewayHandler>();
+        services.AddScoped<IPaymentGatewayFactory, PaymentGatewayFactory>();
         services.AddScoped(typeof(IRepository<>), typeof(EntityRepository<>));
+
+        // Background Services
+        services.AddHostedService<AbandonedPaymentCleanupService>();
 
         // CORS
         services.AddCors();

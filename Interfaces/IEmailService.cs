@@ -9,6 +9,6 @@ public interface IEmailService
     Task<Response> SetCredentialsAsync(EmailConfiguration configuration); 
     Task<Response> UpdateCredentialsAsync(EmailConfiguration configuration);
     Task<EmailConfiguration> GetCredentialsAsync();
-    Task<Response> SendOrderConfirmationAsync(string email, UserOrder order);
+    Task<Response> SendOrderConfirmationAsync(string email, UserOrder order, bool isAwaitingPayment);
 
 }
